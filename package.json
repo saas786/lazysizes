@@ -5,9 +5,10 @@
   "license": "MIT",
   "author": "Alexander Farkas <alex@boffinhouse.com>",
   "scripts": {
-    "build": "grunt && tsc && grunt importTs",
-    "prepublishOnly": "npm run build",
-    "test": "grunt wrapcore && node tests/run.js"
+    "build": "eslint . && grunt && tsc && grunt importTs",
+    "lint": "eslint .",
+    "test": "grunt wrapcore && node tests/run.js",
+    "prepublishOnly": "npm run build"
   },
   "repository": {
     "type": "git",
@@ -18,10 +19,12 @@
   "browser": "lazysizes.js",
   "types": "lazysizes.d.ts",
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.11.0",
+    "globals": "^17.13.0",
     "grunt": "~1.1.0",
     "grunt-bytesize": "~0.2.0",
     "grunt-cli": "~1.3",
-    "grunt-contrib-jshint": "^2.1.0",
     "grunt-contrib-uglify": "^4.0.1",
     "grunt-contrib-watch": "~1.1.0",
     "grunt-max-filesize": "^0.1.1",

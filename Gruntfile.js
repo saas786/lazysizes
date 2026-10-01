@@ -41,14 +41,6 @@
 					]
 				}
 			},
-			jshint: {
-				all: {
-					options: {
-						jshintrc: true
-					},
-					src: [ "lazysizes.js", "plugins/**/*.js", "!*.min.js", "!plugins/**/*.min.js" ] //, "Gruntfile.js", "tests/*.js"
-				}
-			},
 			watch: {
 				gruntfile: {
 					files: [ "Gruntfile.js", "lazysizes.js" ],
@@ -81,7 +73,6 @@
 		});
 
 		// These plugins provide necessary tasks.
-		grunt.loadNpmTasks("grunt-contrib-jshint");
 		grunt.loadNpmTasks("grunt-contrib-uglify");
 		grunt.loadNpmTasks("grunt-contrib-watch");
 		grunt.loadNpmTasks('grunt-uncss');
@@ -107,7 +98,6 @@
 
 
 		// Default task.
-		grunt.registerTask("default", [ "wrapcore", "test", "uglify", "bytesize", "maxFilesize" ]);
-		grunt.registerTask("test", [ "jshint" ]);
+		grunt.registerTask("default", [ "wrapcore", "uglify", "bytesize", "maxFilesize" ]);
 	};
 })();
