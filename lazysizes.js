@@ -86,7 +86,7 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 
 	var setTimeout = window.setTimeout;
 
-	var requestAnimationFrame = window.requestAnimationFrame || setTimeout;
+	var requestAnimationFrame = window.requestAnimationFrame;
 
 	var requestIdleCallback = window.requestIdleCallback;
 
@@ -671,13 +671,7 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 					}
 				});
 
-				if(window.MutationObserver){
-					new MutationObserver( throttledCheckElements ).observe( docElem, {childList: true, subtree: true, attributes: true} );
-				} else {
-					docElem[_addEventListener]('DOMNodeInserted', throttledCheckElements, true);
-					docElem[_addEventListener]('DOMAttrModified', throttledCheckElements, true);
-					setInterval(throttledCheckElements, 999);
-				}
+				new MutationObserver( throttledCheckElements ).observe( docElem, {childList: true, subtree: true, attributes: true} );
 
 				addEventListener('hashchange', throttledCheckElements, true);
 
