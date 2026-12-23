@@ -51,7 +51,7 @@ module.exports = [
 		rules: {'no-unused-vars': ['warn', {args: 'none', caughtErrors: 'none'}]}
 	},
 	{
-		files: ['eslint.config.js'],
+		files: ['eslint.config.js', 'build.js'],
 		...js.configs.recommended,
 		languageOptions: {
 			ecmaVersion: 'latest',

@@ -497,9 +497,9 @@ lazySizes.init();
 **lazysizes** supports all browsers, that support [``document.getElementsByClassName``](http://caniuse.com/#feat=getelementsbyclassname) (== all browsers but not IE8-). In case you need to support IE8, see also the [noscript extension](plugins/noscript/README.md#ie8) (or use a modified noscript pattern or the LQIP pattern).
 
 ## Contributing
-Fixes, PRs and issues are always welcome, make sure to create a new branch from the **master** (not the gh-pages branch), validate against JSHint and test in all browsers. In case of an API/documentation change make sure to also document it here in the readme.md.
+Fixes, PRs and issues are always welcome, make sure to create a new branch from the **master** (not the gh-pages branch), validate against ESLint and test in all browsers. In case of an API/documentation change make sure to also document it here in the readme.md.
 ### Build
-Run `npx grunt` to validate JSHint and uglify/minify all files.
+Run `npm run build` to lint with ESLint, wrap and minify all files, and regenerate the TypeScript definitions.
 ### Tests
 Run `npx serverino -p 3333` and navigate to [http://localhost:3333/tests/](http://localhost:3333/tests/)
 
