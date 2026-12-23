@@ -6,6 +6,8 @@ node_modules
 bower_components
 /test
 /tests
+/docs
+/observability
 /maxdpr
 /rias
 /optimumx
