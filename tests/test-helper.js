@@ -7,8 +7,10 @@
 		return function(){
 			var that = this;
 			this.promise = $.Deferred();
-			this.$iframe = $('#test-iframe');
+			var $oldIframe = $('#test-iframe');
 
+			// A fresh iframe: resizing the old one would trigger the finished test's resize handlers.
+			this.$iframe = $oldIframe.clone();
 
 			this.$iframe.css({width: 300, height: 300});
 
@@ -17,6 +19,7 @@
 			});
 
 			this.$iframe.prop('src', 'test-files/content-file.html?'+params);
+			$oldIframe.replaceWith(this.$iframe);
 		};
 	};
 
