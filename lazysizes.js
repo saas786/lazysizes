@@ -72,8 +72,6 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 
 	var docElem = document.documentElement;
 
-	var supportPicture = window.HTMLPictureElement;
-
 	var _addEventListener = 'addEventListener';
 
 	var _getAttribute = 'getAttribute';
@@ -166,13 +164,7 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 	};
 
 	var updatePolyfill = function (el, full){
-		var polyfill;
-		if( !supportPicture && ( polyfill = (window.picturefill || lazySizesCfg.pf) ) ){
-			if(full && full.src && !el[_getAttribute]('srcset')){
-				el.setAttribute('srcset', full.src);
-			}
-			polyfill({reevaluate: true, elements: [el]});
-		} else if(full && full.src){
+		if(full && full.src){
 			el.src = full.src;
 		}
 	};

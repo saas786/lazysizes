@@ -55,7 +55,7 @@ Can be seen [here](http://afarkas.github.io/lazysizes/#examples)
 
 ## Responsive image support (picture and/or srcset)
 
-Lazysizes is built upon the Responsive image standard and extends it with additional functionality. For full cross browser responsive image support you must use either a full polyfill like [picturefill](https://github.com/scottjehl/picturefill) or use the extreme lightweight partial [respimg polyfill plugin](plugins/respimg) or the [responsive image on demand plugin](plugins/rias). Alternatively, you can simply define a fallback src via the ``data-src`` attribute. If you want to learn more about the responsive image syntax read "[The anatomy of responsive images](https://jakearchibald.com/2015/anatomy-of-responsive-images/)".
+Lazysizes is built upon the Responsive image standard and extends it with additional functionality. All [supported browsers](#browser-support) handle responsive images natively, so no polyfill is needed. If you want to learn more about the responsive image syntax read "[The anatomy of responsive images](https://jakearchibald.com/2015/anatomy-of-responsive-images/)".
 
 ## What makes lazysizes so awesome:
 **lazysizes** is different than other lazy image loaders.
@@ -494,7 +494,7 @@ lazySizes.init();
 ```
 
 ## Browser Support
-**lazysizes** supports all browsers, that support [``document.getElementsByClassName``](http://caniuse.com/#feat=getelementsbyclassname) (== all browsers but not IE8-). In case you need to support IE8, see also the [noscript extension](plugins/noscript/README.md#ie8) (or use a modified noscript pattern or the LQIP pattern).
+**lazysizes** supports all browsers with native [``<picture>``](https://caniuse.com/picture) support: Chrome 38+, Edge 13+, Firefox 38+ and Safari 9.1+. Internet Explorer is not supported.
 
 ## Contributing
 Fixes, PRs and issues are always welcome, make sure to create a new branch from the **master** (not the gh-pages branch), validate against ESLint and test in all browsers. In case of an API/documentation change make sure to also document it here in the readme.md.
