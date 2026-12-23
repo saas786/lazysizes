@@ -1,5 +1,7 @@
 # lazysizes respimg polyfill extension
 
+**Note:** Since version 6 lazySizes only supports browsers with native ``picture`` support, and the core script no longer calls this polyfill. In those browsers the plugin only fixes the ``h`` descriptor in older MS Edge versions, which the smaller [fix-edge-h-descriptor plugin](../fix-edge-h-descriptor) does too. If you need the polyfill described below, use lazySizes 5.3.2.
+
 While [picturefill](https://github.com/scottjehl/picturefill) are full functional responsive images polyfills, the lazySizes respimg polyfill extension is only a partial polyfill, which supports only the most important subset of the native responsive images standard and only in conjunction with the lazySizes core script.
 
 As a result it is an extreme fast and lightweight plugin.

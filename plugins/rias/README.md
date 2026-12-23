@@ -193,7 +193,6 @@ In case you want to use art direction simply also use placeholder urls inside of
 
 ```html
 <picture>
-    <!--[if IE 9]><audio><![endif]-->
     <source
             data-srcset="http://placehold.it/{width}/1111ee/fff"
             media="(max-width: 500px)" />
@@ -206,7 +205,6 @@ In case you want to use art direction simply also use placeholder urls inside of
     <source
             data-srcset="http://placehold.it/{width}"
              />
-    <!--[if IE 9]></audio><![endif]-->
     <img
         src="http://placehold.it/100"
         data-sizes="auto"

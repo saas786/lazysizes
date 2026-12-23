@@ -129,7 +129,7 @@ Note: In case you are using either ``srcset``/``data-srcset`` or ``picture``, we
 
 ### Combine ``data-srcset`` with ``data-src``
 
-In case you want to use responsive images for supporting browsers, but don't want to include a polyfill, simply combine your ``data-srcset`` with a ``data-src`` attribute.
+Combine your ``data-srcset`` with a ``data-src`` attribute to give tools that don't read ``srcset`` a fallback image.
 
 ```html
 <!-- responsive example: -->
@@ -144,7 +144,7 @@ In case you want to use responsive images for supporting browsers, but don't wan
 	class="lazyload" />
 ```
 
-Note: Due to the fact that the ``data-src`` will also be picked up by "Read-Later" Apps and other tools (for example Pin it button), this pattern also makes sense if you use a polyfill. In case you don't use a polyfill it is recommended that the first image candidate matches the fallback `src`.
+Note: Due to the fact that the ``data-src`` will also be picked up by "Read-Later" Apps and other tools (for example Pin it button), it is recommended that the first image candidate matches the fallback `src`.
 
 ### LQIP/blurry image placeholder/Blur up image technique
 If you are using the LQIP (Low Quality Image Placeholder) pattern, simply add a low quality image as the ``src``:
@@ -368,7 +368,6 @@ window.lazySizesConfig.customMedia = {
 
 
 <picture>
-	<!--[if IE 9]><video style="display: none;><![endif]-->
 	<source
 		data-srcset="http://placehold.it/500x600/11e87f/fff"
 		media="--small" />
@@ -380,7 +379,6 @@ window.lazySizesConfig.customMedia = {
 		media="--large" />
 	<source
         data-srcset="http://placehold.it/1800x900/117fe8/fff" />
-    <!--[if IE 9]></video><![endif]-->
     <img
 
         data-src="http://placehold.it/1400x600/e8117f/fff"
@@ -501,14 +499,16 @@ Fixes, PRs and issues are always welcome, make sure to create a new branch from 
 ### Build
 Run `npm run build` to lint with ESLint, wrap and minify all files, and regenerate the TypeScript definitions.
 ### Tests
-Run `npx serverino -p 3333` and navigate to [http://localhost:3333/tests/](http://localhost:3333/tests/)
+Run `npm test`. It needs an installed Chrome; set `CHROME_PATH` if Chrome is not in the default Windows location.
+
+To run the tests in another browser, run `npx serverino -p 3333` and navigate to [http://localhost:3333/tests/](http://localhost:3333/tests/)
 
 ## <a name="plugins"></a>Available plugins in this repo
 It is recommended to concat all plugins together with lazySizes. In case you don't concat it is recommended to include the plugin scripts *before* the lazySizes main script.
 
 ### [respimg polyfill plugin](plugins/respimg)
 
-The respimg polyfill plugin is an extremely lightweight alternate polyfill for the most important subsets of responsive images (srcset and picture).
+The respimg plugin polyfilled responsive images (srcset and picture) in browsers that lazysizes no longer supports. In [supported browsers](#browser-support) it only fixes how older MS Edge versions read the ``h`` descriptor.
 
 ### [OPTIMUMX plugin](plugins/optimumx)
 The ``srcset`` attribute with the *w* descriptor and ``sizes`` attribute automatically also includes high DPI images. But each image has a different optimal pixel density, which might be lower (for example 1.5x) than the pixel density of your device (2x or 3x). This information is unknown to the browser and therefore can't be optimized for. The [lazySizes optimumx extension](plugins/optimumx) gives you more control to trade between perceived quality vs. perceived performance.

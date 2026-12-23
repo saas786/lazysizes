@@ -1,5 +1,21 @@
 # Changelog
 
+## 6.0.0 (unreleased)
+
+**Breaking changes**
+
+- Core: Requires native `<picture>` support: Chrome 38+, Edge 13+, Firefox 38+, Safari 9.1+. Internet Explorer is no longer supported.
+- Core: No longer calls picturefill or `lazySizesConfig.pf`, including the hook set by the respimg plugin. The plugin's Edge `h` descriptor fix still runs.
+- Core: Removed the `MutationObserver` and `requestAnimationFrame` fallbacks.
+- If you support older browsers or rely on core calling your polyfill, stay on 5.3.2: `npm install lazysizes@5.3.2`
+
+**Other changes**
+
+- Core: `lazysizes.min.js` is smaller: 7889 to 7139 bytes (gzip 3497 to 3349).
+- Unchanged: `data-sizes="auto"`, plugin source and exported API names, including `uP`.
+- Package: Removed the outdated `component.json`.
+- Contributors: `npm run build` replaces Grunt, ESLint replaces JSHint, `npm test` runs the QUnit suite.
+
 ### 5.3.1
 - Added basic Typescript support
 

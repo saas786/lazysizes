@@ -14,7 +14,7 @@ For this to work properly the physical aspect-ratio of the image candidates need
 
 ### object-fit: contain|cover usage
 
-Simply include this plugin, combine your width descriptors with height descriptors and use ``object-fit``. (To get object-fit support into IE9-11 use the [object-fit polyfill](../object-fit).)
+Simply include this plugin, combine your width descriptors with height descriptors and use ``object-fit``.
 
 ```html
 <!-- Usage of the data-aspectratio attribute: Divide width by height: 400/800 = data-aspectratio="0.5" -->
