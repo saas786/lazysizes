@@ -72,8 +72,6 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 
 	var docElem = document.documentElement;
 
-	var supportPicture = window.HTMLPictureElement;
-
 	var _addEventListener = 'addEventListener';
 
 	var _getAttribute = 'getAttribute';
@@ -86,7 +84,7 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 
 	var setTimeout = window.setTimeout;
 
-	var requestAnimationFrame = window.requestAnimationFrame || setTimeout;
+	var requestAnimationFrame = window.requestAnimationFrame;
 
 	var requestIdleCallback = window.requestIdleCallback;
 
@@ -166,13 +164,7 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 	};
 
 	var updatePolyfill = function (el, full){
-		var polyfill;
-		if( !supportPicture && ( polyfill = (window.picturefill || lazySizesCfg.pf) ) ){
-			if(full && full.src && !el[_getAttribute]('srcset')){
-				el.setAttribute('srcset', full.src);
-			}
-			polyfill({reevaluate: true, elements: [el]});
-		} else if(full && full.src){
+		if(full && full.src){
 			el.src = full.src;
 		}
 	};
@@ -671,13 +663,7 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 					}
 				});
 
-				if(window.MutationObserver){
-					new MutationObserver( throttledCheckElements ).observe( docElem, {childList: true, subtree: true, attributes: true} );
-				} else {
-					docElem[_addEventListener]('DOMNodeInserted', throttledCheckElements, true);
-					docElem[_addEventListener]('DOMAttrModified', throttledCheckElements, true);
-					setInterval(throttledCheckElements, 999);
-				}
+				new MutationObserver( throttledCheckElements ).observe( docElem, {childList: true, subtree: true, attributes: true} );
 
 				addEventListener('hashchange', throttledCheckElements, true);
 
