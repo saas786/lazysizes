@@ -17,7 +17,6 @@ index.html
 no-src.html
 user-developer-experience.html
 animate.html
-Gruntfile.js
 build.js
 eslint.config.js
 component.json

@@ -6,7 +6,6 @@ module.exports = [
 		ignores: [
 			'**/*.min.js', 'node_modules/', 'tests/', 'assets/', 'optimumx/', 'rias/', 'types/',
 			'lazysizes-umd.js', // same source as lazysizes.js, different wrapper
-			'Gruntfile.js', // replaced in the build-tool phase
 			'src/' // fragments; linted through the built lazysizes.js
 		]
 	},
