@@ -4,6 +4,8 @@
 	"compilerOptions": {
 		// Tells TypeScript to read JS files, as
 		// normally they are ignored as source files
+		// Only lazysizes.js is typed; do not pull in every @types package from devDependencies.
+		"types": [],
 		"allowJs": true,
 		// Generate d.ts files
 		"declaration": true,

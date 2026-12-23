@@ -6,6 +6,8 @@ node_modules
 bower_components
 /test
 /tests
+/docs
+/observability
 /maxdpr
 /rias
 /optimumx
@@ -17,7 +19,9 @@ index.html
 no-src.html
 user-developer-experience.html
 animate.html
-Gruntfile.js
+build.js
+eslint.config.js
 component.json
 bower.json
+BingSiteAuth.xml
 Authors.txt
