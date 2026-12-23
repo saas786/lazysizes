@@ -9,6 +9,9 @@ var fs = require('fs');
 var path = require('path');
 var puppeteer = require('puppeteer-core');
 
+// Guards against tests silently not running; raise it when adding tests.
+var MIN_TESTS = 66;
+
 var root = path.join(__dirname, '..');
 var types = {'.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css'};
 var chrome = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -29,6 +32,11 @@ function run(after) {
 		var browser = await puppeteer.launch({executablePath: chrome, headless: true});
 		try {
 			var page = await browser.newPage();
+			var errors = [];
+			page.on('pageerror', function (e) { errors.push('page error: ' + (e.message || e)); });
+			page.on('response', function (res) {
+				if (res.status() >= 400 && res.request().resourceType() === 'script') { errors.push(res.status() + ' ' + res.url()); }
+			});
 			await page.goto(base + '/tests/index.html');
 			await page.waitForFunction(function () {
 				var el = document.getElementById('qunit-testresult');
@@ -44,11 +52,16 @@ function run(after) {
 					};
 				});
 			});
+			// QUnit's own count also includes failures outside a listed test.
+			var bad = await page.evaluate(function () { return window.QUnit.config.stats.bad; });
 			var failed = tests.filter(function (t) { return t.result === 'fail'; });
 			var assertions = tests.reduce(function (n, t) { return n + t.assertions; }, 0);
 			console.log(tests.length + ' tests, ' + assertions + ' assertions, ' + failed.length + ' failed');
 			failed.forEach(function (t) { console.log('FAIL ' + t.name); });
-			process.exitCode = failed.length ? 1 : 0;
+			if (bad && !failed.length) { errors.push('QUnit counted ' + bad + ' failed assertions outside the listed tests'); }
+			if (tests.length < MIN_TESTS) { errors.push('only ' + tests.length + ' of at least ' + MIN_TESTS + ' tests ran'); }
+			errors.forEach(function (e) { console.log('ERROR ' + e); });
+			process.exitCode = failed.length || errors.length ? 1 : 0;
 			if (after) { await after(page, base, tests); }
 		} catch (e) {
 			console.error(e.message);
