@@ -94,6 +94,8 @@ Add the ``class`` ``lazyload`` to all ``img`` and ``iframe`` elements, which sho
 
 **<a name="sizes-calculation"></a>Important: How ``sizes`` is calculated**: The automatic sizes calculation uses the display width of the image. This means that the width of the image has to be calculable at least approximately before the image itself is loaded (This means you can not use `width: auto`). Often the following general CSS rule might help: ``img[data-sizes="auto"] { display: block; width: 100%; }`` (see also [specifying image/iframe dimensions with the recommended aspect ratio definition](#specify-dimensions)). If it is below ``40`` (can be configured through the ``minSize`` option), lazysizes traverses up the DOM tree until it finds a parent which is over ``40`` and uses this number.
 
+The calculated ``sizes`` also updates when the element itself grows, not only when the window is resized. It does not react to shrinking: the larger image is kept until the next window resize. It does not follow images whose CSS gives them no width.
+
 The width auto-calculated by lazysizes can be modified using the ``lazybeforesizes`` event ([lazybeforesizes documentation](#lazybeforesizes-documentation)). Alternatively, the [parent fit plugin](plugins/parent-fit) can be used for sizing images to fit a parent / container, and is the only solution when an image's height needs to be taken into account when fitting it to its container (This also includes the use of `object-fit`).
 
 The ``data-sizes="auto"`` feature only makes sense if you use the ``data-srcset`` attribute with *width* descriptors which allows the most appropriate image can be selected (It does not make sense if you use the x descriptor or only ``src``.).
@@ -464,7 +466,7 @@ Note: As a more lazy alternative the ``lazypreload`` class can be set: ``$(imgEl
 
 ##### ``lazySizes.autoSizer.checkElems()``
 
-In case one or more image elements with the attribute ``data-sizes="auto"`` have changed in size ``lazySizes.autoSizer.updateElems`` can be called (For example to implement element queries):
+lazysizes updates ``data-sizes="auto"`` when an element gets wider or the window is resized. Call ``lazySizes.autoSizer.checkElems()`` if an element only gets taller, or to update after it shrinks:
 
 ```js
 lazySizes.autoSizer.checkElems();
@@ -492,7 +494,9 @@ lazySizes.init();
 ```
 
 ## Browser Support
-**lazysizes** supports all browsers with native [``<picture>``](https://caniuse.com/picture) support: Chrome 38+, Edge 13+, Firefox 38+ and Safari 9.1+. Internet Explorer is not supported.
+**lazysizes** supports Chrome 64+, Edge 79+, Firefox 69+ and Safari 13.1+ (iOS 13.4+), the first versions with the browser features it needs. Version 6.0.0 was tested in Chrome 158, Firefox 128 and WebKit 18. Internet Explorer is not supported.
+
+In sliders and other scrolling boxes, slides load ahead. In browsers without ``scrollMargin`` support (Chrome below 120, Firefox below 141, Safari and iOS below 26), and in pages shown inside an iframe, slides start loading only when they begin to show.
 
 ## Contributing
 Fixes, PRs and issues are always welcome, make sure to create a new branch from the **master** (not the gh-pages branch), validate against ESLint and test in all browsers. In case of an API/documentation change make sure to also document it here in the readme.md.
