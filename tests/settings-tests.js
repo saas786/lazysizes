@@ -1,0 +1,296 @@
+// Settings and page lifecycle of the core: how far ahead images load, what
+// holds them back and what makes the core look again.
+//
+// The test iframe is 300px high, so images load up to 370px below it, and up
+// to 370 * 1.5 = 555px once the page has settled.
+(function(){
+	'use strict';
+	var gif = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+
+	// Runs js in the iframe before the core. The cfg parameter of
+	// createBeforeEach turns every value into a string, so it cannot pass false.
+	function setup(js){
+		return createBeforeEach({libs: ['data:text/javascript,' + encodeURIComponent(js)]});
+	}
+
+	function sleep(ms){
+		return new Promise(function(resolve){ setTimeout(resolve, ms); });
+	}
+
+	// Polls fn until it is true or ms have passed. Asks the core to check
+	// again each time, unless the test is about the core noticing by itself.
+	async function becomes(win, fn, ms, alone){
+		var end = Date.now() + ms;
+		while(Date.now() < end){
+			if(fn()){ return true; }
+			if(!alone){ win.lazySizes.loader.checkElems(); }
+			await sleep(50);
+		}
+		return !!fn();
+	}
+
+	function add(win, attrs, css, parent){
+		var elem = win.document.createElement(attrs.tag || 'img');
+		attrs = Object.assign({'class': 'lazyload', 'data-src': gif}, attrs);
+		delete attrs.tag;
+		Object.keys(attrs).forEach(function(name){ elem.setAttribute(name, attrs[name]); });
+		elem.style.cssText = css || '';
+		(parent || win.document.body).appendChild(elem);
+		return elem;
+	}
+
+	function at(win, top, attrs){
+		return add(win, attrs || {}, 'position:absolute;top:' + top + 'px');
+	}
+
+	function isLoaded(elem){
+		return function(){ return elem.classList.contains('lazyloaded'); };
+	}
+
+	function test(name, fn){
+		QUnit.test(name, function(assert){
+			var that = this;
+			return new Promise(function(resolve){
+				that.promise.always(function($, win){ resolve(win); });
+			}).then(function(win){ return fn(assert, win); });
+		});
+	}
+
+	function group(name, js, tests){
+		QUnit.module('settings: ' + name, {beforeEach: setup(js)});
+		tests();
+	}
+
+	group('defaults', '', function(){
+		test('data-expand sets the distance for one element', async function(assert, win){
+			var far = at(win, 1500, {'data-expand': '1400'});
+			var late = at(win, 250, {'data-expand': '-100'});
+			assert.ok(await becomes(win, isLoaded(far), 3000), 'loads 1200px ahead');
+			assert.notOk(await becomes(win, isLoaded(late), 1500), 'waits while only 50px are in view');
+			at(win, 3000, {'class': ''});
+			win.scrollTo(0, 100);
+			assert.ok(await becomes(win, isLoaded(late), 2000), 'loads when far enough in view');
+		});
+		test('loads to the side within hFac', async function(assert, win){
+			var img = add(win, {}, 'position:absolute;top:0;left:500px');
+			assert.ok(await becomes(win, isLoaded(img), 4000));
+		});
+		test('waits a second before loading further ahead', async function(assert, win){
+			var img = at(win, 750);
+			assert.notOk(await becomes(win, isLoaded(img), 800), 'not while the page settles');
+			assert.ok(await becomes(win, isLoaded(img), 4000), 'afterwards');
+		});
+		test('loads further ahead only while nothing else is loading', async function(assert, win){
+			win.addEventListener('lazybeforeunveil', function(e){
+				if(e.target.id === 'slow'){ e.detail.firesLoad = true; }
+			});
+			await sleep(1500);
+			var slow = at(win, 0, {id: 'slow', 'data-src': ''});
+			assert.ok(await becomes(win, function(){ return slow.classList.contains('lazyloading'); }, 1000), 'slow image started');
+			var near = at(win, 600);
+			var far = at(win, 750);
+			assert.ok(await becomes(win, isLoaded(near), 1000), '300px ahead loads');
+			assert.notOk(await becomes(win, isLoaded(far), 1000), '450px ahead waits');
+			slow.dispatchEvent(new win.Event('load'));
+			assert.ok(await becomes(win, isLoaded(far), 2000), '450px ahead loads once the network is quiet');
+		});
+		test('starts at most 10 images at once', async function(assert, win){
+			var started = 0;
+			win.addEventListener('lazybeforeunveil', function(e){
+				started++;
+				e.detail.firesLoad = true;
+			});
+			await sleep(1500);
+			for(var i = 0; i < 14; i++){ at(win, 0, {'data-src': ''}); }
+			await becomes(win, function(){ return false; }, 1200);
+			assert.equal(started, 10);
+		});
+		test('lazypreload loads a far image', async function(assert, win){
+			var other = at(win, 9000);
+			var img = at(win, 9000, {'class': 'lazyload lazypreload'});
+			assert.ok(await becomes(win, isLoaded(img), 4000));
+			assert.notOk(isLoaded(other)());
+		});
+		test('repairs a stuck image after the back button', async function(assert, win){
+			var img = at(win, 9000, {'class': 'lazyload lazyloading', src: gif});
+			await sleep(200);
+			win.dispatchEvent(new win.PageTransitionEvent('pageshow', {persisted: true}));
+			assert.ok(await becomes(win, isLoaded(img), 1000));
+		});
+		test('holds back an image in a transparent parent until an attribute reveals it', async function(assert, win){
+			win.document.head.insertAdjacentHTML('beforeend', '<style>#box{position:relative;opacity:0}#box[data-show]{opacity:1}</style>');
+			var box = add(win, {tag: 'div', id: 'box', 'class': ''});
+			var img = add(win, {'data-expand': '100'}, '', box);
+			assert.notOk(await becomes(win, isLoaded(img), 1000));
+			box.setAttribute('data-show', '');
+			assert.ok(await becomes(win, isLoaded(img), 1000, true));
+		});
+		test('loads an image that a class reveals', async function(assert, win){
+			win.document.head.insertAdjacentHTML('beforeend', '<style>#box img{display:none}#box.show img{display:block}</style>');
+			var box = add(win, {tag: 'div', id: 'box', 'class': ''});
+			var img = add(win, {}, '', box);
+			assert.notOk(await becomes(win, isLoaded(img), 1500));
+			box.classList.add('show');
+			assert.ok(await becomes(win, isLoaded(img), 1000, true));
+		});
+		test('loads an image inside a scroll box', async function(assert, win){
+			var box = add(win, {tag: 'div', 'class': ''}, 'position:relative;height:200px;overflow:auto');
+			var img = add(win, {}, 'position:absolute;top:1500px', box);
+			assert.notOk(await becomes(win, isLoaded(img), 1500));
+			box.scrollTop = 1500;
+			assert.ok(await becomes(win, isLoaded(img), 1000, true));
+		});
+		test('asks prematureUnveil again on scroll', async function(assert, win){
+			win.lazySizes.prematureUnveil = function(){ return win.scrollY > 50; };
+			var img = at(win, 9000);
+			assert.notOk(await becomes(win, isLoaded(img), 1500));
+			win.scrollTo(0, 100);
+			assert.ok(await becomes(win, isLoaded(img), 1000, true));
+		});
+		test('fires each event once, in order', async function(assert, win){
+			var events = [];
+			['lazyunveilread', 'lazybeforesizes', 'lazybeforeunveil', 'lazyloaded'].forEach(function(name){
+				win.addEventListener(name, function(){ events.push(name); });
+			});
+			var img = add(win, {'data-sizes': 'auto', 'data-srcset': gif + ' 300w'});
+			await becomes(win, isLoaded(img), 2000);
+			await sleep(300);
+			assert.deepEqual(events, ['lazyunveilread', 'lazybeforesizes', 'lazybeforeunveil', 'lazyloaded']);
+		});
+		test('updateElem uses a given width', async function(assert, win){
+			var img = add(win, {'class': ''});
+			win.lazySizes.autoSizer.updateElem(img, true, 123);
+			await sleep(100);
+			assert.equal(img.getAttribute('sizes'), '123px');
+		});
+		test('elements lists what is still waiting', function(assert, win){
+			at(win, 9000);
+			at(win, 9000);
+			assert.equal(win.lazySizes.elements.length, 2);
+		});
+		test('iframes add no history entry', async function(assert, win){
+			var frame = add(win, {tag: 'iframe', 'data-src': 'matchMedia.js'});
+			assert.ok(await becomes(win, isLoaded(frame), 2000));
+			assert.equal(frame.getAttribute('src'), null);
+			assert.ok(/matchMedia\.js$/.test(frame.contentWindow.location.href));
+		});
+	});
+
+	group('expand', 'lazySizesConfig.expand=100;lazySizesConfig.expFactor=1', function(){
+		test('sets the distance', async function(assert, win){
+			var near = at(win, 380);
+			var far = at(win, 450);
+			assert.ok(await becomes(win, isLoaded(near), 3000));
+			assert.notOk(await becomes(win, isLoaded(far), 1500));
+		});
+	});
+
+	group('expFactor', 'lazySizesConfig.expFactor=3', function(){
+		test('multiplies the distance once the page has settled', async function(assert, win){
+			assert.ok(await becomes(win, isLoaded(at(win, 1300)), 4000));
+		});
+	});
+
+	group('hFac', 'lazySizesConfig.hFac=0.1', function(){
+		test('limits the distance to the side', async function(assert, win){
+			var img = add(win, {}, 'position:absolute;top:0;left:500px');
+			assert.notOk(await becomes(win, isLoaded(img), 3000));
+		});
+	});
+
+	group('loadHidden', 'lazySizesConfig.loadHidden=false', function(){
+		test('waits for a hidden image', async function(assert, win){
+			var box = add(win, {tag: 'div', 'class': ''}, 'visibility:hidden');
+			var img = add(win, {}, '', box);
+			assert.notOk(await becomes(win, isLoaded(img), 1500));
+			box.style.visibility = 'visible';
+			assert.ok(await becomes(win, isLoaded(img), 1000, true));
+		});
+		test('loads a visible image in a hidden parent', async function(assert, win){
+			var box = add(win, {tag: 'div', 'class': ''}, 'visibility:hidden');
+			assert.ok(await becomes(win, isLoaded(add(win, {}, 'visibility:visible', box)), 2000));
+		});
+	});
+
+	group('loadHidden, hidden body', 'lazySizesConfig.loadHidden=false;document.write("<style>body{visibility:hidden}</style>")', function(){
+		test('loads anyway', async function(assert, win){
+			assert.ok(await becomes(win, isLoaded(add(win, {})), 2000));
+		});
+	});
+
+	group('init', 'lazySizesConfig.init=false', function(){
+		test('waits for init()', async function(assert, win){
+			var img = add(win, {});
+			await sleep(700);
+			assert.notOk(isLoaded(img)());
+			win.lazySizes.init();
+			assert.ok(await becomes(win, isLoaded(img), 1000));
+		});
+	});
+
+	group('preloadAfterLoad', 'lazySizesConfig.preloadAfterLoad=true', function(){
+		test('loads far images one after the other', async function(assert, win){
+			var imgs = [at(win, 9000), at(win, 9000), at(win, 9000)];
+			assert.ok(await becomes(win, function(){
+				return imgs.every(function(img){ return isLoaded(img)(); });
+			}, 5000));
+		});
+	});
+
+	group('ricTimeout', 'lazySizesConfig.ricTimeout=100;var ric=window.requestIdleCallback;window.idle=0;' +
+		'window.requestIdleCallback=function(fn,options){if(options){idle++;}return ric(fn,options);}', function(){
+		test('checks during idle time', async function(assert, win){
+			assert.ok(await becomes(win, isLoaded(add(win, {})), 2000));
+			assert.ok(win.idle > 0);
+		});
+	});
+
+	group('throttleDelay', 'lazySizesConfig.throttleDelay=2000', function(){
+		test('does not delay the first check', async function(assert, win){
+			await sleep(4500);
+			var img = add(win, {});
+			assert.ok(await becomes(win, isLoaded(img), 400, true));
+		});
+	});
+
+	group('two class names', 'lazySizesConfig.loadedClass="loaded fade"', function(){
+		test('sets both', async function(assert, win){
+			var img = add(win, {});
+			assert.ok(await becomes(win, function(){
+				return img.classList.contains('loaded') && img.classList.contains('fade');
+			}, 2000));
+		});
+	});
+
+	group('iframeLoadMode', 'lazySizesConfig.iframeLoadMode=1', function(){
+		test('sets the src attribute', async function(assert, win){
+			var frame = add(win, {tag: 'iframe', 'data-src': 'matchMedia.js'});
+			assert.ok(await becomes(win, isLoaded(frame), 2000));
+			assert.equal(frame.getAttribute('src'), 'matchMedia.js');
+		});
+	});
+
+	group('customMedia', 'lazySizesConfig.customMedia={"--s":"(max-width: 9999px)"}', function(){
+		test('replaces the alias', async function(assert, win){
+			var picture = add(win, {tag: 'picture', 'class': ''});
+			var source = add(win, {tag: 'source', 'class': '', 'data-media': '--s', 'data-srcset': gif}, '', picture);
+			assert.ok(await becomes(win, isLoaded(add(win, {}, '', picture)), 2000));
+			assert.equal(source.getAttribute('media'), '(max-width: 9999px)');
+		});
+	});
+
+	group('search bots', 'Object.defineProperty(navigator,"userAgent",{value:"Mozilla/5.0 (compatible; Googlebot/2.1)"})', function(){
+		test('get every image', async function(assert, win){
+			assert.ok(await becomes(win, isLoaded(at(win, 9000)), 2000));
+		});
+	});
+
+	group('page that never finishes', 'Object.defineProperty(document,"readyState",{get:function(){return "loading";}});' +
+		'var on=window.addEventListener,timer=window.setTimeout;' +
+		'window.addEventListener=function(name){if(name!="load"){on.apply(window,arguments);}};' +
+		'window.setTimeout=function(fn,ms){return timer(fn,ms==20000?1100:ms);}', function(){
+		test('still loads further ahead in the end', async function(assert, win){
+			assert.ok(await becomes(win, isLoaded(at(win, 750)), 5000));
+		});
+	});
+})();

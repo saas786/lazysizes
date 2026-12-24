@@ -10,7 +10,7 @@ var path = require('path');
 var puppeteer = require('puppeteer-core');
 
 // Guards against tests silently not running; raise it when adding tests.
-var MIN_TESTS = 66;
+var MIN_TESTS = 96;
 
 var root = path.join(__dirname, '..');
 var types = {'.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css'};
@@ -59,6 +59,8 @@ function run(after) {
 			console.log(tests.length + ' tests, ' + assertions + ' assertions, ' + failed.length + ' failed');
 			failed.forEach(function (t) { console.log('FAIL ' + t.name); });
 			if (bad && !failed.length) { errors.push('QUnit counted ' + bad + ' failed assertions outside the listed tests'); }
+			// Server-side rendering loads the file without a window.
+			if (require('../lazysizes.js').noSupport !== true) { errors.push('lazysizes.js must load without a window'); }
 			if (tests.length < MIN_TESTS) { errors.push('only ' + tests.length + ' of at least ' + MIN_TESTS + ' tests ran'); }
 			errors.forEach(function (e) { console.log('ERROR ' + e); });
 			process.exitCode = failed.length || errors.length ? 1 : 0;
