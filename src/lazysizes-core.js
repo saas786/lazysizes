@@ -49,7 +49,7 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 		}
 	})();
 
-	if (!document || !document.getElementsByClassName || !window.IntersectionObserver) {
+	if (!document || !document.getElementsByClassName || !window.IntersectionObserver || !window.ResizeObserver) {
 		return {
 			init: function () {},
 			/**
@@ -737,7 +737,33 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 
 
 	var autoSizer = (function(){
-		var autosizesElems;
+		var autosizesElems, updateAll;
+
+		// Only growth matters: a smaller box already has a large enough image.
+		var boxObserver = new ResizeObserver(function(entries){
+			entries.forEach(function(entry){
+				if(hasGrown(entry.target)){
+					debouncedUpdateElementsSizes();
+				}
+			});
+		});
+
+		// An image that grows when its own natural width changes got wider because
+		// of its sizes. Following that could go on forever, so stop until the next
+		// window resize.
+		var hasGrown = function(box){
+			var grown = box.offsetWidth > box._lazysizesBox;
+
+			if(box.naturalWidth !== box._lazysizesNatural){
+				box._lazysizesNatural = box.naturalWidth;
+				if(grown){
+					box._lazysizesBox = Infinity;
+					grown = false;
+				}
+			}
+
+			return grown;
+		};
 
 		var sizeElement = rAFIt(function(elem, parent, event, width){
 			var sources, i, len;
@@ -766,9 +792,18 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 		var getSizeElement = function (elem, dataAttr, width){
 			var event;
 			var parent = elem.parentNode;
+			// The bgset plugin sizes a hidden image for this element.
+			var box = elem._lazybgset || elem;
 
 			if(parent){
 				width = getWidth(elem, parent, width);
+				box._lazysizesBox = Math.max(width, box.offsetWidth);
+				box._lazysizesNatural = box.naturalWidth;
+
+				if(dataAttr){
+					boxObserver.observe(box);
+				}
+
 				event = triggerEvent(elem, 'lazybeforesizes', {width: width, dataAttr: !!dataAttr});
 
 				if(!event.defaultPrevented){
@@ -782,25 +817,31 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 		};
 
 		var updateElementsSizes = function(){
-			var i;
-			var len = autosizesElems.length;
-			if(len){
-				i = 0;
-
-				for(; i < len; i++){
-					getSizeElement(autosizesElems[i]);
+			forEach.call(autosizesElems, function(elem){
+				if(updateAll || hasGrown(elem._lazybgset || elem)){
+					getSizeElement(elem);
 				}
-			}
+			});
+			updateAll = false;
 		};
 
 		var debouncedUpdateElementsSizes = debounce(updateElementsSizes);
+		var updateAllSizes = function(){
+			updateAll = true;
+			debouncedUpdateElementsSizes();
+		};
 
 		return {
 			_: function(){
 				autosizesElems = document.getElementsByClassName(lazySizesCfg.autosizesClass);
-				addEventListener('resize', debouncedUpdateElementsSizes);
+				addEventListener('resize', updateAllSizes);
+				document.addEventListener('load', function(e){
+					if(e.target._lazysizesBox){
+						hasGrown(e.target);
+					}
+				}, true);
 			},
-			checkElems: debouncedUpdateElementsSizes,
+			checkElems: updateAllSizes,
 			updateElem: getSizeElement
 		};
 	})();

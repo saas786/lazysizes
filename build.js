@@ -10,7 +10,7 @@ var terser = require('terser');
 
 var pkg = require('./package.json');
 var banner = '/*! ' + pkg.name + ' - v' + pkg.version + ' */\n';
-var MAX_CORE_BYTES = 1024 * 7.8;
+var MAX_CORE_BYTES = 1024 * 8.2;
 
 function read(file) {
 	return fs.readFileSync(path.join(__dirname, file), 'utf8');
