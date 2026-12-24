@@ -27,7 +27,7 @@ function run(after) {
 		});
 	});
 
-	server.listen(0, async function () {
+	server.listen(0, 'localhost', async function () {
 		var base = 'http://localhost:' + server.address().port;
 		var browser = await puppeteer.launch({executablePath: chrome, headless: true});
 		try {
