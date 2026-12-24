@@ -10,7 +10,7 @@ var path = require('path');
 var puppeteer = require('puppeteer-core');
 
 // Guards against tests silently not running; raise it when adding tests.
-var MIN_TESTS = 66;
+var MIN_TESTS = 97;
 
 var root = path.join(__dirname, '..');
 var types = {'.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css'};
@@ -59,6 +59,26 @@ function run(after) {
 			console.log(tests.length + ' tests, ' + assertions + ' assertions, ' + failed.length + ' failed');
 			failed.forEach(function (t) { console.log('FAIL ' + t.name); });
 			if (bad && !failed.length) { errors.push('QUnit counted ' + bad + ' failed assertions outside the listed tests'); }
+			// The suite runs in an iframe, where observers measure differently, so
+			// check the distance on a normal page too: 600px high plus 500 * 1.5.
+			await page.setViewport({width: 800, height: 600});
+			await page.goto(base + '/tests/test-files/content-file.html');
+			var distance = await page.evaluate(async function () {
+				document.body.innerHTML = '<div style="position:relative;height:300px;overflow:auto"><img id="box" style="position:absolute;top:700px"></div>' +
+					'<img id="near" style="position:absolute;top:1300px"><img id="far" style="position:absolute;top:1450px">';
+				document.querySelectorAll('img').forEach(function (img) {
+					img.setAttribute('data-src', 'data:,');
+					img.className = 'lazyload';
+				});
+				for (var i = 0; i < 40; i++) {
+					window.lazySizes.loader.checkElems();
+					await new Promise(function (resolve) { setTimeout(resolve, 100); });
+				}
+				return [].map.call(document.querySelectorAll('.lazyloaded'), function (img) { return img.id; }).join();
+			});
+			if (distance !== 'box,near') { errors.push('normal page: loaded "' + distance + '", expected "box,near"'); }
+			// Server-side rendering loads the file without a window.
+			if (require('../lazysizes.js').noSupport !== true) { errors.push('lazysizes.js must load without a window'); }
 			if (tests.length < MIN_TESTS) { errors.push('only ' + tests.length + ' of at least ' + MIN_TESTS + ' tests ran'); }
 			errors.forEach(function (e) { console.log('ERROR ' + e); });
 			process.exitCode = failed.length || errors.length ? 1 : 0;
