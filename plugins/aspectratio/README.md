@@ -20,7 +20,6 @@ Example values for an image with a width of 400 and a height of 200 (all mean th
     http://lorempixel.com/800/400/people/1/ 800w" class="lazyload" />
 
 <picture>
-	<!--[if IE 9]><video style="display: none;"><![endif]-->
 	<source
 		data-srcset="http://placehold.it/500x600/11e87f/fff"
 		data-aspectratio="5/6"
@@ -36,7 +35,6 @@ Example values for an image with a width of 400 and a height of 200 (all mean th
 	<source
         data-srcset="http://placehold.it/1800x900/117fe8/fff"
 		data-aspectratio="2" />
-    <!--[if IE 9]></video><![endif]-->
     <!-- note: the img element always has to have data-apsectratio attribute, even if it is using a dummy/placeholder image -->
     <img
         src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="

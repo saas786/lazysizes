@@ -2,19 +2,11 @@
 
 This simple and small plugin allows you to define multiple background images with a width descriptor, similar to how ``img[srcset]`` works as also art directed images using media queries, similar to how ``picture`` works.
 
-The extension will then load the best image size for the current viewport and device. In case the browser does not support responsive images natively either picturefill or the [respimg polyfill plugin](../respimg) has to be used:
+The extension will then load the best image size for the current viewport and device.
 
 Note: This plugin is deprecated in most cases. Check wether the object-fit CSS property in combination with the [object-fit polyfill](../object-fit) is better for your needs.
 
 ```html
-<script>
-    function loadJS(u){var r=document.getElementsByTagName("script")[0],s=document.createElement("script");s.src=u;r.parentNode.insertBefore(s,r);}
-
-    if(!window.HTMLPictureElement || !('sizes' in document.createElement('img'))){
-        loadJS("ls.respimg.min.js");
-    }
-</script>
-
 <!--  your stylesheets -->
 
 <script src="ls.bgset.min.js"></script>

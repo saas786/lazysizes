@@ -55,7 +55,7 @@ In case you want to use a CDN you can use the combohandler service provided by j
 <script src="http://cdn.jsdelivr.net/g/lazysizes(lazysizes.min.js+plugins/optimumx/ls.optimumx.min.js)" async=""></script>
 ```
 
-**Note**: For full cross-browser support either a [responsive images polyfill like respimage or picturefill](https://github.com/aFarkas/respimage) or the [neat Responsive Images as a Service extension (RIaS)](../rias) or the [extreme lightweight alternate mini respimg polyfill extension](../respimg) needs to be used.
+The plugin also works with the [Responsive Images as a Service extension (RIaS)](../rias):
 
 ```html
 <!--  RIaS example: -->
@@ -67,21 +67,6 @@ In case you want to use a CDN you can use the combohandler service provided by j
 	data-optimumx="1.5"
 	class="lazyload"
 	alt="" />
-```
-
-```html
-<!--  respimage example: -->
-<script>
-    function loadJS(u){var r=document.getElementsByTagName("script")[0],s=document.createElement("script");s.src=u;r.parentNode.insertBefore(s,r);}
-
-    if(!window.HTMLPictureElement || !('sizes' in document.createElement('img'))){
-        loadJS("http://cdn.jsdelivr.net/g/respimage(respimage.min.js)");
-    }
-</script>
-
-<!--  your stylesheets -->
-
-<script src="http://cdn.jsdelivr.net/g/lazysizes(lazysizes.min.js+plugins/optimumx/ls.optimumx.min.js)" async=""></script>
 ```
 
 ### The ``getOptimumX`` option callback
@@ -156,7 +141,6 @@ For native images support the ``picture`` element can be used to achieve the res
 
 ```html
 <picture>
-<!--[if IE 9]><video style="display: none;"><![endif]-->
 	<source
 	    data-srcset="image-w1600-q50.jpg 1600w,
 	        image-w1440-q50.jpg 1440w,
@@ -171,7 +155,6 @@ For native images support the ``picture`` element can be used to achieve the res
                 image-w800-q80.jpg 800w,
                 image-w600-q80.jpg 600w,
                 image-w400-q80.jpg 400w" />
-<!--[if IE 9]></video><![endif]-->
 <img
     src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
     data-sizes="auto"

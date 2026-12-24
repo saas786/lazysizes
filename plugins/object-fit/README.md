@@ -5,7 +5,7 @@ This extension polyfills `object-fit`: `cover` and `contain` properties as also 
 ## Usage
 
 ### Include JS files:
-Include lazysizes and lazysizes object fit and optionally lazysizes [parent-fit](../parent-fit) and lazysizes respimg plugin. Lazysizes object-fit and respimg plugin are only needed in browser that don't support object fit or responsive images. Lazysizes parent-fit is recommended if you use object fit responsive images in combination with `data-sizes="auto"`.
+Include lazysizes and lazysizes object fit and optionally lazysizes [parent-fit](../parent-fit). Lazysizes object-fit is only needed in browsers that don't support object fit. Lazysizes parent-fit is recommended if you use object fit responsive images in combination with `data-sizes="auto"`.
 
 ```html
 <!-- polyfill for object-fit (only needed in browsers that don't support object-fit) -->
@@ -15,8 +15,6 @@ Include lazysizes and lazysizes object fit and optionally lazysizes [parent-fit]
 
 <!-- only for data-sizes="auto" in combination with object-fit CSS property (native or polyfill) -->
 <script src="../plugins/parent-fit/ls.parent-fit.min.js"></script>
-<!-- respimg polyfill (only needed in browser that don't support respimg) -->
-<script src="../plugins/respimg/ls.respimg.min.js"></script>
 ```
 
 ```js
@@ -24,9 +22,7 @@ Include lazysizes and lazysizes object fit and optionally lazysizes [parent-fit]
 import lazySizes from 'lazysizes';
 import 'lazysizes/plugins/parent-fit/ls.parent-fit';
 
-// polyfills
-import 'lazysizes/plugins/respimg/ls.respimg';
-
+// polyfill
 if (!('object-fit' in document.createElement('a').style)) {
 	require('lazysizes/plugins/object-fit/ls.object-fit');
 }

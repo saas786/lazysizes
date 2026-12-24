@@ -94,6 +94,8 @@ Add the ``class`` ``lazyload`` to all ``img`` and ``iframe`` elements, which sho
 
 **<a name="sizes-calculation"></a>Important: How ``sizes`` is calculated**: The automatic sizes calculation uses the display width of the image. This means that the width of the image has to be calculable at least approximately before the image itself is loaded (This means you can not use `width: auto`). Often the following general CSS rule might help: ``img[data-sizes="auto"] { display: block; width: 100%; }`` (see also [specifying image/iframe dimensions with the recommended aspect ratio definition](#specify-dimensions)). If it is below ``40`` (can be configured through the ``minSize`` option), lazysizes traverses up the DOM tree until it finds a parent which is over ``40`` and uses this number.
 
+The calculated ``sizes`` also updates when the element itself grows, not only when the window is resized. It does not react to shrinking: the larger image is kept until the next window resize. It does not follow images that get their width from the loaded file, such as those without a CSS width.
+
 The width auto-calculated by lazysizes can be modified using the ``lazybeforesizes`` event ([lazybeforesizes documentation](#lazybeforesizes-documentation)). Alternatively, the [parent fit plugin](plugins/parent-fit) can be used for sizing images to fit a parent / container, and is the only solution when an image's height needs to be taken into account when fitting it to its container (This also includes the use of `object-fit`).
 
 The ``data-sizes="auto"`` feature only makes sense if you use the ``data-srcset`` attribute with *width* descriptors which allows the most appropriate image can be selected (It does not make sense if you use the x descriptor or only ``src``.).
@@ -129,7 +131,7 @@ Note: In case you are using either ``srcset``/``data-srcset`` or ``picture``, we
 
 ### Combine ``data-srcset`` with ``data-src``
 
-In case you want to use responsive images for supporting browsers, but don't want to include a polyfill, simply combine your ``data-srcset`` with a ``data-src`` attribute.
+Combine your ``data-srcset`` with a ``data-src`` attribute to give tools that don't read ``srcset`` a fallback image.
 
 ```html
 <!-- responsive example: -->
@@ -144,7 +146,7 @@ In case you want to use responsive images for supporting browsers, but don't wan
 	class="lazyload" />
 ```
 
-Note: Due to the fact that the ``data-src`` will also be picked up by "Read-Later" Apps and other tools (for example Pin it button), this pattern also makes sense if you use a polyfill. In case you don't use a polyfill it is recommended that the first image candidate matches the fallback `src`.
+Note: Due to the fact that the ``data-src`` will also be picked up by "Read-Later" Apps and other tools (for example Pin it button), it is recommended that the first image candidate matches the fallback `src`.
 
 ### LQIP/blurry image placeholder/Blur up image technique
 If you are using the LQIP (Low Quality Image Placeholder) pattern, simply add a low quality image as the ``src``:
@@ -368,7 +370,6 @@ window.lazySizesConfig.customMedia = {
 
 
 <picture>
-	<!--[if IE 9]><video style="display: none;><![endif]-->
 	<source
 		data-srcset="http://placehold.it/500x600/11e87f/fff"
 		media="--small" />
@@ -380,7 +381,6 @@ window.lazySizesConfig.customMedia = {
 		media="--large" />
 	<source
         data-srcset="http://placehold.it/1800x900/117fe8/fff" />
-    <!--[if IE 9]></video><![endif]-->
     <img
 
         data-src="http://placehold.it/1400x600/e8117f/fff"
@@ -466,7 +466,7 @@ Note: As a more lazy alternative the ``lazypreload`` class can be set: ``$(imgEl
 
 ##### ``lazySizes.autoSizer.checkElems()``
 
-In case one or more image elements with the attribute ``data-sizes="auto"`` have changed in size ``lazySizes.autoSizer.updateElems`` can be called (For example to implement element queries):
+lazysizes updates ``data-sizes="auto"`` when an element gets wider or the window is resized. Call ``lazySizes.autoSizer.checkElems()`` if an element only gets taller, or to update after it shrinks:
 
 ```js
 lazySizes.autoSizer.checkElems();
@@ -494,21 +494,25 @@ lazySizes.init();
 ```
 
 ## Browser Support
-**lazysizes** supports all browsers with native [``<picture>``](https://caniuse.com/picture) support: Chrome 38+, Edge 13+, Firefox 38+ and Safari 9.1+. Internet Explorer is not supported.
+**lazysizes** supports Chrome 64+, Edge 79+, Firefox 69+ and Safari 13.1+ (iOS 13.4+), the first versions with the browser features it needs. Version 6.0.0 was tested in Chrome 158, Firefox 128 and WebKit 18. Internet Explorer is not supported.
+
+In sliders and other scrolling boxes, slides load ahead. In browsers without ``scrollMargin`` support (Chrome below 120, Firefox below 141, Safari and iOS below 26), in pages shown inside an iframe, and in boxes that clip with ``overflow: clip`` or ``contain: paint``, slides start loading only when they begin to show.
 
 ## Contributing
 Fixes, PRs and issues are always welcome, make sure to create a new branch from the **master** (not the gh-pages branch), validate against ESLint and test in all browsers. In case of an API/documentation change make sure to also document it here in the readme.md.
 ### Build
 Run `npm run build` to lint with ESLint, wrap and minify all files, and regenerate the TypeScript definitions.
 ### Tests
-Run `npx serverino -p 3333` and navigate to [http://localhost:3333/tests/](http://localhost:3333/tests/)
+Run `npm test`. It needs an installed Chrome; set `CHROME_PATH` if Chrome is not in the default Windows location.
+
+To run the tests in another browser, run `npx serverino -p 3333` and navigate to [http://localhost:3333/tests/](http://localhost:3333/tests/)
 
 ## <a name="plugins"></a>Available plugins in this repo
 It is recommended to concat all plugins together with lazySizes. In case you don't concat it is recommended to include the plugin scripts *before* the lazySizes main script.
 
 ### [respimg polyfill plugin](plugins/respimg)
 
-The respimg polyfill plugin is an extremely lightweight alternate polyfill for the most important subsets of responsive images (srcset and picture).
+The respimg plugin polyfilled responsive images (srcset and picture) in browsers that lazysizes no longer supports. In [supported browsers](#browser-support) it only fixes how older MS Edge versions read the ``h`` descriptor.
 
 ### [OPTIMUMX plugin](plugins/optimumx)
 The ``srcset`` attribute with the *w* descriptor and ``sizes`` attribute automatically also includes high DPI images. But each image has a different optimal pixel density, which might be lower (for example 1.5x) than the pixel density of your device (2x or 3x). This information is unknown to the browser and therefore can't be optimized for. The [lazySizes optimumx extension](plugins/optimumx) gives you more control to trade between perceived quality vs. perceived performance.
