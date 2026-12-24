@@ -316,6 +316,15 @@
 		});
 	});
 
+	group('very large distances', '', function(){
+		test('load each image', async function(assert, win){
+			var a = at(win, 9000, {'data-expand': '1000000'});
+			var b = at(win, 9000, {'data-expand': '2000000'});
+			assert.ok(await becomes(win, isLoaded(a), 3000), '1000000');
+			assert.ok(await becomes(win, isLoaded(b), 3000), '2000000');
+		});
+	});
+
 	// Chrome before 81, Firefox before 76, Safari before 14.
 	group('observer that needs an element as root', 'delete IntersectionObserver.prototype.scrollMargin;' +
 		'var IO=IntersectionObserver;window.IntersectionObserver=function(fn,options){' +
@@ -323,6 +332,27 @@
 		'window.IntersectionObserver.prototype=IO.prototype', function(){
 		test('still loads images in an iframe', async function(assert, win){
 			assert.ok(await becomes(win, isLoaded(at(win, 0)), 2000));
+		});
+	});
+
+	group('stops watching', 'var P=IntersectionObserver.prototype,on=P.observe,off=P.unobserve;' +
+		'P.observe=function(el){el.watchers=(el.watchers||0)+1;on.call(this,el);};' +
+		'P.unobserve=function(el){el.watchers--;off.call(this,el);}', function(){
+		test('an image once it loads', async function(assert, win){
+			var img = at(win, 2000);
+			await becomes(win, isLoaded(img), 500);
+			assert.ok(img.watchers > 0, 'watched while it waits');
+			img.style.top = '0';
+			assert.ok(await becomes(win, isLoaded(img), 2000), 'loads');
+			assert.equal(img.watchers, 0);
+		});
+		test('at the old distance once options change', async function(assert, win){
+			var img = at(win, 2000);
+			await becomes(win, isLoaded(img), 500);
+			var before = img.watchers;
+			win.lazySizesConfig.hFac = 2;
+			await becomes(win, isLoaded(img), 500);
+			assert.equal(img.watchers, before);
 		});
 	});
 
@@ -394,6 +424,47 @@
 				assert.ok(await becomes(win, function(){ return sizesOf(o.img) === width; }, 1500, true), width + ': ' + sizesOf(o.img));
 				await sleep(200);
 			}
+		});
+		test('sizes follow a container that grows while the image loads', async function(assert, win){
+			var box = add(win, {tag: 'div', 'class': ''}, 'width:200px;transition:width 1.5s linear');
+			var img = add(win, {'data-sizes': 'auto', 'data-srcset': srcset}, 'width:100%', box);
+			box.offsetWidth;
+			box.style.width = '300px';
+			assert.ok(await becomes(win, isLoaded(img), 1400), 'loads while it grows');
+			assert.ok(await becomes(win, function(){ return sizesOf(img) === '300px'; }, 3000, true), sizesOf(img));
+		});
+		// Each file arrives at its own time, so one image widens the track while
+		// the others are not changing.
+		test('images that widen each other settle', async function(assert, win){
+			var track = add(win, {tag: 'div', 'class': ''}, 'width:max-content;min-width:200px');
+			var imgs = [20, 200, 450].map(function(delay){
+				var img = add(win, {'data-sizes': 'auto', 'data-srcset': srcset}, 'display:block;width:110%;height:auto', track);
+				img.addEventListener('lazybeforesizes', function(e){
+					if(!e.detail.dataAttr){
+						e.preventDefault();
+						setTimeout(function(){ img.setAttribute('sizes', e.detail.width + 'px'); }, delay);
+					}
+				});
+				return img;
+			});
+			function widths(){ return imgs.map(sizesOf).join(); }
+			await becomes(win, isLoaded(imgs[2]), 3000);
+			track.style.minWidth = '260px';
+			await sleep(4000);
+			var before = widths();
+			await sleep(1500);
+			assert.equal(widths(), before);
+		});
+		test('only the image that grew is checked again', async function(assert, win){
+			var a = await load(win, {'data-srcset': srcset}, 'width:100%');
+			var b = await load(win, {'data-srcset': srcset}, 'width:100%');
+			win.lazySizes.autoSizer.checkElems();
+			await sleep(400);
+			var before = b.box.checks;
+			a.box.style.width = '280px';
+			assert.ok(await becomes(win, function(){ return sizesOf(a.img) === '280px'; }, 1500, true), sizesOf(a.img));
+			assert.ok(before, 'checkElems checks all');
+			assert.equal(b.box.checks, before);
 		});
 		// A slider track as wide as its content: the image widens the track, which
 		// widens the image.

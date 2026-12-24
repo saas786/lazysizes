@@ -372,6 +372,8 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 			// Margins do not accept Infinity.
 			var distance = Math.min(expand, 1e6);
 			var margin = distance + 'px ' + (distance * lazySizesCfg.hFac) + 'px';
+			// State is kept by expand, so two of them cannot share an observer.
+			var key = expand + '/' + margin;
 			var onChange = function(entries){
 				entries.forEach(function(entry){
 					var state = watched.get(entry.target);
@@ -392,19 +394,19 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 			// double the distance.
 			var options = isTop && 'scrollMargin' in IntersectionObserver.prototype ? {scrollMargin: margin} : {rootMargin: margin};
 
-			if(!observers[margin]){
+			if(!observers[key]){
 				// An iframe needs itself as root, or the top page is measured. Chrome
 				// before 81, Firefox before 76 and Safari before 14 cannot do that.
 				try {
 					options.root = isTop ? null : document;
-					observers[margin] = new IntersectionObserver(onChange, options);
+					observers[key] = new IntersectionObserver(onChange, options);
 				} catch(e){
 					options.root = null;
-					observers[margin] = new IntersectionObserver(onChange, options);
+					observers[key] = new IntersectionObserver(onChange, options);
 				}
 			}
 
-			return observers[margin];
+			return observers[key];
 		};
 
 		var unwatch = function(elem){
@@ -757,21 +759,22 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 			});
 		});
 
-		// An image that grows when its own natural width changes got wider because
-		// of its sizes. Following that could go on forever, so stop until the next
-		// window resize.
+		// An image that starts to grow when its own natural width changes got wider
+		// because of its sizes. Skip that, and stop after a few times until the next
+		// window resize: images in one slider can widen each other forever.
 		var hasGrown = function(box){
 			var grown = box.offsetWidth > box._lazysizesBox;
 
-			if(box.naturalWidth !== box._lazysizesNatural){
-				box._lazysizesNatural = box.naturalWidth;
-				if(grown){
-					box._lazysizesBox = Infinity;
+			if(box.naturalWidth !== box._lazysizesFile){
+				box._lazysizesFile = box.naturalWidth;
+				if(grown && !box._lazysizesGrown){
+					box._lazysizesSelf = box._lazysizesSelf + 1 || 1;
+					box._lazysizesBox = box._lazysizesSelf > 3 ? Infinity : box.offsetWidth;
 					grown = false;
 				}
 			}
 
-			return grown;
+			return (box._lazysizesGrown = grown);
 		};
 
 		var sizeElement = rAFIt(function(elem, parent, event, width){
@@ -807,7 +810,8 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 			if(parent){
 				width = getWidth(elem, parent, width);
 				box._lazysizesBox = Math.max(width, box.offsetWidth);
-				box._lazysizesNatural = box.naturalWidth;
+				box._lazysizesFile = box.naturalWidth;
+				box._lazysizesGrown = false;
 
 				if(dataAttr){
 					boxObserver.observe(box);
