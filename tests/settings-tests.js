@@ -285,6 +285,20 @@
 		});
 	});
 
+	// Chrome runs no IntersectionObserver callbacks in a background tab.
+	group('background tab', 'Object.defineProperty(document,"hidden",{value:true});' +
+		'window.IntersectionObserver=function(){this.observe=this.unobserve=function(){};}', function(){
+		test('loads what is in view without being shown', async function(assert, win){
+			var img = at(win, 0);
+			var far = at(win, 750);
+			var aside = add(win, {}, 'position:absolute;top:0;left:900px');
+			var hidden = add(win, {}, 'display:none');
+			assert.ok(await becomes(win, isLoaded(img), 2000));
+			await becomes(win, isLoaded(far), 1500);
+			assert.deepEqual([far, aside, hidden].map(function(elem){ return isLoaded(elem)(); }), [false, false, false]);
+		});
+	});
+
 	group('page that never finishes', 'Object.defineProperty(document,"readyState",{get:function(){return "loading";}});' +
 		'var on=window.addEventListener,timer=window.setTimeout;' +
 		'window.addEventListener=function(name){if(name!="load"){on.apply(window,arguments);}};' +
