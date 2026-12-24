@@ -1,6 +1,8 @@
 # Changelog
 
-## 6.0.0 (unreleased)
+## 6.0.0-beta.1
+
+Beta: tested in Chrome 158, Firefox 128 and WebKit 18. Not yet tested in Safari 26 or later, or on an iPhone.
 
 **Breaking changes**
 
@@ -16,7 +18,7 @@
 - Core: `data-sizes="auto"` now updates when the element grows, not only on window resize. This also works with the bgset, rias, parent-fit and optimumx plugins. Shrinking keeps the larger image until the next window resize. Images without a CSS width are not followed. If only the height grows, call `lazySizes.autoSizer.checkElems()`.
 - Core: Needs less script to find images. With 600 images and a 4x CPU slowdown, script time went from 209 to 175 ms while scrolling and from 79 to 47 ms during an animation. All first-screen images finished about 45 ms later in a similar test.
 - Core: On a slow connection (1600 kbit), the longest wait for an image while scrolling went from about 500 ms to 0.
-- Core: `lazysizes.min.js` is about the same size: 7889 to 7822 bytes (gzip 3497 to 3524).
+- Core: `lazysizes.min.js` is about the same size: 7889 to 7829 bytes (gzip 3497 to 3529).
 - Unchanged: Loading distance, all options, plugin source and exported API names, including `uP`.
 - Package: Removed the outdated `component.json`.
 - Contributors: `npm run build` replaces Grunt, ESLint replaces JSHint, `npm test` runs the QUnit suite.
