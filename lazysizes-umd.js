@@ -58,7 +58,7 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 		}
 	})();
 
-	if (!document || !document.getElementsByClassName) {
+	if (!document || !document.getElementsByClassName || !window.IntersectionObserver) {
 		return {
 			init: function () {},
 			/**
@@ -325,20 +325,22 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 	};
 
 	var loader = (function(){
-		var preloadElems, isCompleted, resetPreloadingTimer, loadMode, started;
-
-		var eLvW, elvH, eLtop, eLleft, eLright, eLbottom, isBodyHidden;
+		var preloadElems, isCompleted, resetPreloadingTimer, started, isBodyHidden;
 
 		var regImg = /^img$/i;
 		var regIframe = /^iframe$/i;
 
 		var supportScroll = ('onscroll' in window) && !(/(gle|ing)bot/.test(navigator.userAgent));
 
-		var shrinkExpand = 0;
 		var currentExpand = 0;
+		// Every distance currentExpand can have: in view, near, further ahead.
+		var distances;
+		var observers = {};
+		var isTop = window.top == window;
+		var watched = new WeakMap();
 
 		var isLoading = 0;
-		var lowRuns = -1;
+		var runs = 0;
 
 		var resetPreloading = function(e){
 			isLoading--;
@@ -355,98 +357,144 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 			return isBodyHidden || !(getCSS(elem.parentNode, 'visibility') == 'hidden' && getCSS(elem, 'visibility') == 'hidden');
 		};
 
-		var isNestedVisible = function(elem, elemExpand){
-			var outerRect;
+		var isRevealed = function(elem){
 			var parent = elem;
 			var visible = isVisible(elem);
 
-			eLtop -= elemExpand;
-			eLbottom += elemExpand;
-			eLleft -= elemExpand;
-			eLright += elemExpand;
-
 			while(visible && (parent = parent.offsetParent) && parent != document.body && parent != docElem){
-				visible = ((getCSS(parent, 'opacity') || 1) > 0);
-
-				if(visible && getCSS(parent, 'overflow') != 'visible'){
-					outerRect = parent.getBoundingClientRect();
-					visible = eLright > outerRect.left &&
-						eLleft < outerRect.right &&
-						eLbottom > outerRect.top - 1 &&
-						eLtop < outerRect.bottom + 1
-					;
-				}
+				visible = getCSS(parent, 'opacity') > 0;
 			}
 
 			return visible;
 		};
 
-		var checkElements = function() {
-			var eLlen, i, rect, autoLoadElem, loadedSomething, elemExpand, elemNegativeExpand, elemExpandVal,
-				beforeExpandVal, defaultExpand, preloadExpand, hFac;
-			var lazyloadElems = lazysizes.elements;
+		var getObserver = function(expand){
+			// Margins do not accept Infinity.
+			var distance = Math.min(expand, 1e6);
+			var margin = distance + 'px ' + (distance * lazySizesCfg.hFac) + 'px';
+			var onChange = function(entries){
+				entries.forEach(function(entry){
+					var state = watched.get(entry.target);
 
-			if((loadMode = lazySizesCfg.loadMode) && isLoading < 8 && (eLlen = lazyloadElems.length)){
-
-				i = 0;
-
-				lowRuns++;
-
-				for(; i < eLlen; i++){
-
-					if(!lazyloadElems[i] || lazyloadElems[i]._lazyRace){continue;}
-
-					if(!supportScroll || (lazysizes.prematureUnveil && lazysizes.prematureUnveil(lazyloadElems[i]))){unveilElement(lazyloadElems[i]);continue;}
-
-					if(!(elemExpandVal = lazyloadElems[i][_getAttribute]('data-expand')) || !(elemExpand = elemExpandVal * 1)){
-						elemExpand = currentExpand;
-					}
-
-					if (!defaultExpand) {
-						defaultExpand = (!lazySizesCfg.expand || lazySizesCfg.expand < 1) ?
-							docElem.clientHeight > 500 && docElem.clientWidth > 500 ? 500 : 370 :
-							lazySizesCfg.expand;
-
-						lazysizes._defEx = defaultExpand;
-
-						preloadExpand = defaultExpand * lazySizesCfg.expFactor;
-						hFac = lazySizesCfg.hFac;
-						isBodyHidden = null;
-
-						if(currentExpand < preloadExpand && isLoading < 1 && lowRuns > 2 && loadMode > 2 && !document.hidden){
-							currentExpand = preloadExpand;
-							lowRuns = 0;
-						} else if(loadMode > 1 && lowRuns > 1 && isLoading < 6){
-							currentExpand = defaultExpand;
+					if(state && (state[expand] = entry.isIntersecting)){
+						// Unveiling on every scroll frame forces a layout each time,
+						// so only the first images skip the throttle.
+						if(runs < 3){
+							unveilIfNear(entry.target);
 						} else {
-							currentExpand = shrinkExpand;
+							throttledCheckElements();
 						}
 					}
+				});
+			};
 
-					if(beforeExpandVal !== elemExpand){
-						eLvW = innerWidth + (elemExpand * hFac);
-						elvH = innerHeight + elemExpand;
-						elemNegativeExpand = elemExpand * -1;
-						beforeExpandVal = elemExpand;
+			// scrollMargin also covers the page itself, and adding rootMargin would
+			// double the distance.
+			var options = isTop && 'scrollMargin' in IntersectionObserver.prototype ? {scrollMargin: margin} : {rootMargin: margin};
+
+			if(!observers[margin]){
+				// An iframe needs itself as root, or the top page is measured. Chrome
+				// before 81, Firefox before 76 and Safari before 14 cannot do that.
+				try {
+					options.root = isTop ? null : document;
+					observers[margin] = new IntersectionObserver(onChange, options);
+				} catch(e){
+					options.root = null;
+					observers[margin] = new IntersectionObserver(onChange, options);
+				}
+			}
+
+			return observers[margin];
+		};
+
+		var unwatch = function(elem){
+			(watched.get(elem) || {observers: []}).observers.forEach(function(observer){
+				observer.unobserve(elem);
+			});
+			watched.delete(elem);
+		};
+
+		// Observed at every distance at once, so a new currentExpand moves nothing.
+		var watch = function(elem){
+			var own = elem[_getAttribute]('data-expand') * 1;
+			var expands = own ? [own] : distances;
+			var key = expands + '/' + lazySizesCfg.hFac;
+			var state = watched.get(elem);
+
+			if(!state || state.key != key){
+				unwatch(elem);
+				state = {key: key, own: own, observers: expands.map(getObserver)};
+				watched.set(elem, state);
+				state.observers.forEach(function(observer){
+					observer.observe(elem);
+				});
+			}
+		};
+
+		// Observers do not report in a background tab.
+		var measure = function(elem){
+			var state = watched.get(elem);
+			var expand = state.own || currentExpand;
+			var expandX = expand * lazySizesCfg.hFac;
+			var rect = elem.getBoundingClientRect();
+
+			state[expand] = elem.getClientRects().length &&
+				rect.bottom >= -expand && rect.top <= innerHeight + expand &&
+				rect.right >= -expandX && rect.left <= innerWidth + expandX;
+		};
+
+		var unveilIfNear = function(elem){
+			var state = watched.get(elem);
+
+			if(isLoading < 10 && state[state.own || currentExpand] && hasClass(elem, lazySizesCfg.lazyClass) &&
+				(lazySizesCfg.loadHidden || isVisible(elem)) &&
+				((isCompleted && !state.own) || isRevealed(elem))){
+				unveilElement(elem);
+				return true;
+			}
+		};
+
+		var checkElements = function() {
+			var i, elem, expand, autoLoadElem, loadedSomething;
+			var lazyloadElems = lazysizes.elements;
+			var loadMode = lazySizesCfg.loadMode;
+
+			if(loadMode && isLoading < 8 && lazyloadElems.length){
+
+				expand = (!lazySizesCfg.expand || lazySizesCfg.expand < 1) ?
+					docElem.clientHeight > 500 && docElem.clientWidth > 500 ? 500 : 370 :
+					lazySizesCfg.expand * 1;
+
+				lazysizes._defEx = expand;
+				distances = [0, expand, expand * lazySizesCfg.expFactor];
+				isBodyHidden = null;
+
+				// The first two checks only load what is in view.
+				if(++runs < 3 || loadMode < 2 || isLoading > 5){
+					currentExpand = 0;
+				} else {
+					currentExpand = distances[loadMode > 2 && isLoading < 1 && !document.hidden ? 2 : 1];
+				}
+
+				for(i = 0; i < lazyloadElems.length && isLoading < 10; i++){
+					elem = lazyloadElems[i];
+
+					if(elem._lazyRace){continue;}
+
+					if(!supportScroll || (lazysizes.prematureUnveil && lazysizes.prematureUnveil(elem))){unveilElement(elem);continue;}
+
+					watch(elem);
+
+					if(document.hidden){
+						measure(elem);
 					}
 
-					rect = lazyloadElems[i].getBoundingClientRect();
-
-					if ((eLbottom = rect.bottom) >= elemNegativeExpand &&
-						(eLtop = rect.top) <= elvH &&
-						(eLright = rect.right) >= elemNegativeExpand * hFac &&
-						(eLleft = rect.left) <= eLvW &&
-						(eLbottom || eLright || eLleft || eLtop) &&
-						(lazySizesCfg.loadHidden || isVisible(lazyloadElems[i])) &&
-						((isCompleted && isLoading < 3 && !elemExpandVal && (loadMode < 3 || lowRuns < 4)) || isNestedVisible(lazyloadElems[i], elemExpand))){
-						unveilElement(lazyloadElems[i]);
+					if(unveilIfNear(elem)){
 						loadedSomething = true;
-						if(isLoading > 9){break;}
-					} else if(!loadedSomething && isCompleted && !autoLoadElem &&
-						isLoading < 4 && lowRuns < 4 && loadMode > 2 &&
-						(preloadElems[0] || lazySizesCfg.preloadAfterLoad) &&
-						(preloadElems[0] || (!elemExpandVal && ((eLbottom || eLright || eLleft || eLtop) || lazyloadElems[i][_getAttribute](lazySizesCfg.sizesAttr) != 'auto')))){
-						autoLoadElem = preloadElems[0] || lazyloadElems[i];
+					} else if(!autoLoadElem && isCompleted && isLoading < 4 && loadMode > 2 &&
+						(preloadElems[0] || (lazySizesCfg.preloadAfterLoad && !elem[_getAttribute]('data-expand') &&
+							(elem.getClientRects().length || elem[_getAttribute](lazySizesCfg.sizesAttr) != 'auto')))){
+						autoLoadElem = preloadElems[0] || elem;
 					}
 				}
 
@@ -604,6 +652,7 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 			}
 
 			elem._lazyRace = true;
+			unwatch(elem);
 			isLoading++;
 
 			lazyUnveil(elem, detail, isAuto, sizes, isImg);

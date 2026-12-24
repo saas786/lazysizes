@@ -51,7 +51,7 @@ This way all `img`/`iframe` elements will natively lazyloaded without any change
 
 Due to the fact that you can use lazySizes for many things. Native lazy loading does not remove any event listeners automatically.
 
-By setting `disableListeners` to `true` all events listeners are removed. Often it makes sense to only remove specific events like the scroll event for example.
+By setting `disableListeners` to `true` all events listeners are removed. Since version 6 lazySizes still finds images on scroll, because it uses an `IntersectionObserver` for that. Often it makes sense to only remove specific events like the scroll event for example.
 
 The possible full event map looks like this:
 

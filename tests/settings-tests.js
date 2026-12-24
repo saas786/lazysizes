@@ -279,6 +279,53 @@
 		});
 	});
 
+	// The core sets loadMode to 3 when the page has loaded, so change it after that.
+	group('loadMode', '', function(){
+		test('0 loads nothing', async function(assert, win){
+			await sleep(1500);
+			win.lazySizesConfig.loadMode = 0;
+			assert.notOk(await becomes(win, isLoaded(at(win, 0)), 1500));
+		});
+		test('1 loads only what is in view', async function(assert, win){
+			await sleep(1500);
+			win.lazySizesConfig.loadMode = 1;
+			var near = at(win, 400);
+			assert.ok(await becomes(win, isLoaded(at(win, 0)), 2000), 'in view');
+			assert.notOk(await becomes(win, isLoaded(near), 1500), '100px below');
+		});
+	});
+
+	group('options changed later', 'lazySizesConfig.hFac=0', function(){
+		test('hFac', async function(assert, win){
+			var img = add(win, {}, 'position:absolute;top:0;left:' + (win.innerWidth + 100) + 'px');
+			assert.notOk(await becomes(win, isLoaded(img), 1500), 'nothing to the side with 0');
+			win.lazySizesConfig.hFac = 2;
+			assert.ok(await becomes(win, isLoaded(img), 2000));
+		});
+		test('data-expand', async function(assert, win){
+			var img = at(win, 1500, {'data-expand': '10'});
+			assert.notOk(await becomes(win, isLoaded(img), 1000));
+			img.setAttribute('data-expand', '1400');
+			assert.ok(await becomes(win, isLoaded(img), 2000));
+		});
+	});
+
+	group('endless expand', 'lazySizesConfig.expand=Infinity', function(){
+		test('loads everything', async function(assert, win){
+			assert.ok(await becomes(win, isLoaded(at(win, 9000)), 3000));
+		});
+	});
+
+	// Chrome before 81, Firefox before 76, Safari before 14.
+	group('observer that needs an element as root', 'delete IntersectionObserver.prototype.scrollMargin;' +
+		'var IO=IntersectionObserver;window.IntersectionObserver=function(fn,options){' +
+		'if(options.root===document){throw new TypeError("root is not an Element");}return new IO(fn,options);};' +
+		'window.IntersectionObserver.prototype=IO.prototype', function(){
+		test('still loads images in an iframe', async function(assert, win){
+			assert.ok(await becomes(win, isLoaded(at(win, 0)), 2000));
+		});
+	});
+
 	group('search bots', 'Object.defineProperty(navigator,"userAgent",{value:"Mozilla/5.0 (compatible; Googlebot/2.1)"})', function(){
 		test('get every image', async function(assert, win){
 			assert.ok(await becomes(win, isLoaded(at(win, 9000)), 2000));
