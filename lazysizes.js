@@ -725,6 +725,19 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 	var autoSizer = (function(){
 		var autosizesElems;
 
+		// Only growth matters: a smaller box already has a large enough image.
+		var boxObserver = new ResizeObserver(function(entries){
+			if(entries.some(function(entry){
+				var box = entry.target;
+
+				// Without a CSS width an image is as wide as sizes makes it.
+				// Following that never ends once it has padding or a border.
+				return box.offsetWidth > box._lazysizesBox && !(Math.abs(entry.contentRect.width - box.naturalWidth) < 1);
+			})){
+				debouncedUpdateElementsSizes();
+			}
+		});
+
 		var sizeElement = rAFIt(function(elem, parent, event, width){
 			var sources, i, len;
 			elem._lazysizesWidth = width;
@@ -752,9 +765,17 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 		var getSizeElement = function (elem, dataAttr, width){
 			var event;
 			var parent = elem.parentNode;
+			// The bgset plugin sizes a hidden image for this element.
+			var box = elem._lazybgset || elem;
 
 			if(parent){
 				width = getWidth(elem, parent, width);
+				box._lazysizesBox = Math.max(width, box.offsetWidth);
+
+				if(dataAttr){
+					boxObserver.observe(box);
+				}
+
 				event = triggerEvent(elem, 'lazybeforesizes', {width: width, dataAttr: !!dataAttr});
 
 				if(!event.defaultPrevented){

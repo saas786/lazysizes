@@ -10,7 +10,7 @@ var path = require('path');
 var puppeteer = require('puppeteer-core');
 
 // Guards against tests silently not running; raise it when adding tests.
-var MIN_TESTS = 97;
+var MIN_TESTS = 101;
 
 var root = path.join(__dirname, '..');
 var types = {'.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css'};

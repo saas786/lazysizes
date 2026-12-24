@@ -279,6 +279,59 @@
 		});
 	});
 
+	QUnit.module('settings: auto sizes and the container', {
+		beforeEach: createBeforeEach({plugins: ['bgset']})
+	});
+	(function(){
+		// 5% wider than its w value says, as a slightly wrong srcset would be.
+		// A bitmap, because Safari reports the shown width as an SVG's natural width.
+		var canvas = Object.assign(document.createElement('canvas'), {width: 315, height: 210});
+		var srcset = canvas.toDataURL() + ' 300w';
+
+		// Loads an auto sized element in a 200px box and counts size checks.
+		async function load(win, attrs, css){
+			var box = add(win, {tag: 'div', 'class': ''}, 'width:200px');
+			var elem = add(win, Object.assign({'data-sizes': 'auto'}, attrs), css, box);
+			box.checks = 0;
+			box.addEventListener('lazybeforesizes', function(){ box.checks++; });
+			await becomes(win, isLoaded(elem), 3000);
+			await sleep(400);
+			return {box: box, elem: elem, img: box.querySelector('img')};
+		}
+		function sizesOf(img){
+			return img.getAttribute('sizes');
+		}
+
+		test('sizes grow with the container', async function(assert, win){
+			var o = await load(win, {'data-srcset': srcset}, 'width:100%');
+			assert.equal(sizesOf(o.img), '200px');
+			o.box.style.width = '280px';
+			assert.ok(await becomes(win, function(){ return sizesOf(o.img) === '280px'; }, 1500, true), sizesOf(o.img));
+		});
+		test('sizes of a background image grow with the container', async function(assert, win){
+			var o = await load(win, {tag: 'div', 'data-bgset': srcset}, 'height:50px');
+			assert.equal(sizesOf(o.img), '200px');
+			o.box.style.width = '280px';
+			assert.ok(await becomes(win, function(){ return sizesOf(o.img) === '280px'; }, 1500, true), sizesOf(o.img));
+		});
+		test('a smaller container keeps the larger image', async function(assert, win){
+			var o = await load(win, {'data-srcset': srcset}, 'width:100%');
+			o.box.style.width = '100px';
+			await sleep(600);
+			assert.equal(sizesOf(o.img), '200px');
+		});
+		// Such an image is wide as its sizes say, plus the padding, so following
+		// its own width would never end.
+		test('an image without a CSS width settles', async function(assert, win){
+			var o = await load(win, {'data-srcset': srcset}, 'width:auto;height:auto;padding:10px');
+			var before = o.box.checks;
+			await sleep(1000);
+			assert.equal(o.img.offsetWidth, 230, 'sizes set the width');
+			assert.equal(sizesOf(o.img), '200px');
+			assert.equal(o.box.checks, before);
+		});
+	})();
+
 	group('search bots', 'Object.defineProperty(navigator,"userAgent",{value:"Mozilla/5.0 (compatible; Googlebot/2.1)"})', function(){
 		test('get every image', async function(assert, win){
 			assert.ok(await becomes(win, isLoaded(at(win, 9000)), 2000));
