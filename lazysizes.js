@@ -57,17 +57,12 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 	})();
 
 	if (!document || !document.getElementsByClassName || !window.IntersectionObserver || !window.ResizeObserver) {
-		return {
+		// Typed as never, or strict TypeScript would ask for a check before each use of loader.
+		return /** @type { never } */ ({
 			init: function () {},
-			/**
-			 * @type { LazySizesConfigPartial }
-			 */
 			cfg: lazySizesCfg,
-			/**
-			 * @type { true }
-			 */
 			noSupport: true,
-		};
+		});
 	}
 
 	var docElem = document.documentElement;
@@ -268,6 +263,9 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 			}, true)
 		;
 
+		/**
+		 * @param [isPriority] { any } Only `true` counts, so this can also be an event listener.
+		 */
 		return function(isPriority){
 			var delay;
 
@@ -888,6 +886,6 @@ function l(window, document, Date) { // Pass in the window Date function also fo
 		rAF: rAF,
 	};
 
-	return lazysizes;
+	return /** @type { typeof lazysizes & { noSupport?: true } } */ (lazysizes);
 }
 ));

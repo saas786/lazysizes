@@ -7,7 +7,7 @@
   "scripts": {
     "build": "eslint . && node build.js && tsc && node build.js --types",
     "lint": "eslint .",
-    "test": "node build.js --wrap && node tests/run.js",
+    "test": "node build.js --wrap && tsc --noEmit --strict --esModuleInterop tests/types.ts && node tests/run.js",
     "prepublishOnly": "npm run build"
   },
   "repository": {

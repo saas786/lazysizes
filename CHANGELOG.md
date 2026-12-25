@@ -19,6 +19,7 @@ Beta: tested in Chrome 158, Firefox 128 and WebKit 18. Not yet tested in Safari 
 - Core: Needs less script to find images. With 600 images and a 4x CPU slowdown, script time went from 209 to 175 ms while scrolling and from 79 to 47 ms during an animation. All first-screen images finished about 45 ms later in a similar test.
 - Core: On a slow connection (1600 kbit), the longest wait for an image while scrolling went from about 500 ms to 0.
 - Core: `lazysizes.min.js` goes from 7889 to 8394 bytes (gzip 3497 to 3713).
+- TypeScript: Calls such as `lazySizes.loader.checkElems()` now compile in strict projects. The `lazyloaded` event is now typed, and lazysizes event targets are typed as `HTMLElement`. If your project declares `lazyloaded` itself, remove that declaration.
 - Unchanged: Loading distance, all options, plugin source and exported API names, including `uP`.
 - Package: Removed the outdated `component.json`.
 - Contributors: `npm run build` replaces Grunt, ESLint replaces JSHint, `npm test` runs the QUnit suite.

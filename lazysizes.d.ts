@@ -2,25 +2,6 @@ import './types/global';
 
 export = lazySizes;
 declare var lazySizes: {
-    init: () => void;
-    /**
-     * @type { LazySizesConfigPartial }
-     */
-    cfg: LazySizesConfigPartial;
-    /**
-     * @type { true }
-     */
-    noSupport: true;
-    autoSizer?: undefined;
-    loader?: undefined;
-    uP?: undefined;
-    aC?: undefined;
-    rC?: undefined;
-    hC?: undefined;
-    fire?: undefined;
-    gW?: undefined;
-    rAF?: undefined;
-} | {
     /**
      * @type { LazySizesConfigPartial }
      */
@@ -32,7 +13,7 @@ declare var lazySizes: {
     };
     loader: {
         _: () => void;
-        checkElems: (isPriority: any) => void;
+        checkElems: (isPriority?: any) => void;
         unveil: (elem: Element) => void;
         _aLSL: () => void;
     };
@@ -47,10 +28,8 @@ declare var lazySizes: {
         (fn: any, queue: any, ...args: any[]): void;
         _lsFlush: () => void;
     };
-    /**
-     * @type { true }
-     */
-    noSupport?: undefined;
+} & {
+    noSupport?: true;
 };
 declare namespace lazySizes {
     export { LazySizesConfigPartial };
