@@ -64,7 +64,7 @@
 			}
 		}
 
-		elems = docElem.querySelector('source[media][data-media][srcset] ~ img');
+		elems = docElem.querySelectorAll('source[media][data-media][srcset] ~ img');
 		for(i = 0, len = elems.length; i < len; i++){
 			lazySizes.uP(elems[i]);
 		}

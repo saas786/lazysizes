@@ -20,7 +20,9 @@ Beta: tested in Chrome 158, Firefox 128 and WebKit 18. Not yet tested in Safari 
 - Core: On a slow connection (1600 kbit), the longest wait for an image while scrolling went from about 500 ms to 0.
 - Core: `lazysizes.min.js` goes from 7889 to 8394 bytes (gzip 3497 to 3713).
 - TypeScript: Calls such as `lazySizes.loader.checkElems()` now compile in strict projects. The `lazyloaded` event is now typed, and lazysizes event targets are typed as `HTMLElement`. If your project declares `lazyloaded` itself, remove that declaration.
-- Unchanged: Loading distance, all options, plugin source and exported API names, including `uP`.
+- Custommedia plugin: Fixed a crash in `lazySizes.updateCustomMedia()` on pages with no loaded picture that uses `data-media`.
+- Video-embed plugin: Chrome no longer stops the YouTube and Vimeo players from starting after the first click. Their iframes now have `allow="autoplay"`.
+- Unchanged: Loading distance, all options and exported API names, including `uP`. Plugin source also stays the same, except for the two fixes above.
 - Package: Removed the outdated `component.json`.
 - Contributors: `npm run build` replaces Grunt, ESLint replaces JSHint, `npm test` runs the QUnit suite.
 

@@ -80,7 +80,7 @@
 		e.preventDefault();
 
 		elem.innerHTML = '<iframe src="' + (vimeoIframe.replace(regId, id)) + vimeoParams +'" ' +
-			'frameborder="0" allowfullscreen="" width="640" height="390"></iframe>'
+			'frameborder="0" allow="autoplay" allowfullscreen="" width="640" height="390"></iframe>'
 		;
 
 	}
@@ -110,7 +110,7 @@
 		e.preventDefault();
 
 		elem.innerHTML = '<iframe src="' + (youtubeIframe.replace(regId, id)) + youtubeParams +'" ' +
-			'frameborder="0" allowfullscreen="" width="640" height="390"></iframe>'
+			'frameborder="0" allow="autoplay" allowfullscreen="" width="640" height="390"></iframe>'
 		;
 	}
 

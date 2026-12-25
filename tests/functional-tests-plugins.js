@@ -774,6 +774,28 @@ QUnit.test.apply(QUnit, lazyTests.bgsetParentFit);
 			], {});
 			assert.equal(img.naturalWidth, 200);
 		});
+
+		// Loading replaces the name in media, so updates need data-media too.
+		var sources = [
+			{'data-srcset': photo(100, 100), media: '--narrow', 'data-media': '--narrow'},
+			{'data-srcset': photo(200, 100), media: '--wide', 'data-media': '--wide'}
+		];
+		function swap(win){
+			add(win, {tag: 'style', 'class': ''}).textContent =
+				'html:after{content:"--narrow: (min-width: 1px) | --wide: (max-width: 1px)"}';
+			win.lazySizes.updateCustomMedia();
+		}
+		test('updateCustomMedia works before a picture is loaded', async function(assert, win){
+			swap(win);
+			var img = await loadPicture(win, sources, {});
+			assert.equal(img.naturalWidth, 100);
+		});
+		test('updateCustomMedia changes loaded pictures', async function(assert, win){
+			var img = await loadPicture(win, sources, {});
+			assert.equal(img.naturalWidth, 200);
+			swap(win);
+			assert.ok(await becomes(win, function(){ return img.naturalWidth === 100; }));
+		});
 	});
 
 	plugin('include', 'lazySizesConfig.customMedia={"--small":"(max-width: 350px)"}', function(){
@@ -920,6 +942,7 @@ QUnit.test.apply(QUnit, lazyTests.bgsetParentFit);
 			assert.equal(box.children.length, 0);
 			box.click();
 			assert.equal(box.firstElementChild.src, 'http://www.youtube.com/embed/abc-123_X?autoplay=1&start=10&rel=0');
+			assert.equal(box.firstElementChild.allow, 'autoplay', 'may start without a second click');
 		});
 		test('shows a Vimeo thumbnail, then the player on click', async function(assert, win){
 			var box = await loadBox(win, {'data-vimeo': '123', 'data-vimeoparams': 'loop=1'});
@@ -928,6 +951,7 @@ QUnit.test.apply(QUnit, lazyTests.bgsetParentFit);
 			assert.equal(background(box), 'url("' + gif + '")');
 			box.click();
 			assert.equal(box.firstElementChild.src, 'http://player.vimeo.com/video/123?autoplay=1&loop=1');
+			assert.equal(box.firstElementChild.allow, 'autoplay', 'may start without a second click');
 		});
 		[
 			{'data-youtube': '1"><b>'},
