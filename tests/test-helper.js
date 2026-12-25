@@ -3,7 +3,7 @@
 	var source = document.createElement('source');
 	var requestAnimationFrame = window.requestAnimationFrame || setTimeout;
 	window.createBeforeEach = function(params){
-		params = $.param(params || {});
+		params = encodeURIComponent(JSON.stringify(params || {}));
 		return function(){
 			var that = this;
 			this.promise = $.Deferred();

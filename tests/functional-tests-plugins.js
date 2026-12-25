@@ -177,27 +177,20 @@ $.extend(window.lazyTests, {
 			var $source = $picture.find('source');
 			var $image = $picture.find('img');
 			var initialTest = function(){
-				var haspolyfill = frameWindow.respimage || frameWindow.picturefill || (frameWindow.lazySizes.cfg.rias && frameWindow.lazySizes.pWS) || frameWindow.lazySizes.cfg.pf;
-				var nowSrc = window.HTMLPictureElement || !haspolyfill ?
-					'' : 'data:,lazysource150';
-
 				assert.equal($source.attr('srcset'), 'data:,lazysource100 100w, data:,lazysource150 150w');
 
 				if(!window.bustedSrcset || !frameWindow.lazySizes.cfg.pf){
-					assert.equal($image.attr('srcset') || $image.attr('data-risrcset') || $image.attr('data-pfsrcset'), 'data:,lazyimg100 100w, data:,lazyimg150 150w');
+					assert.equal($image.attr('srcset') || $image.attr('data-pfsrcset'), 'data:,lazyimg100 100w, data:,lazyimg150 150w');
 				}
-				assert.equal($image.prop('src'), nowSrc, 'jo');
+				assert.equal($image.prop('src'), '', 'jo');
 			};
 
 			var endTest = function(){
-				var haspolyfill = frameWindow.respimage || frameWindow.picturefill || (frameWindow.lazySizes.cfg.rias && frameWindow.lazySizes.pWS) || frameWindow.lazySizes.cfg.pf;
-				var nowSrc = window.HTMLPictureElement || !haspolyfill ?
-					'' : 'data:,lazysource280';
 				assert.equal($source.attr('srcset'), 'data:,lazysource100 100w, data:,lazysource150 150w, data:,lazysource280 280w');
 				if(!window.bustedSrcset || !frameWindow.lazySizes.cfg.pf){
-					assert.equal($image.attr('srcset') || $image.attr('data-risrcset') || $image.attr('data-pfsrcset'), 'data:,lazyimg100 100w, data:,lazyimg150 150w, data:,lazyimg200 200w');
+					assert.equal($image.attr('srcset') || $image.attr('data-pfsrcset'), 'data:,lazyimg100 100w, data:,lazyimg150 150w, data:,lazyimg200 200w');
 				}
-				assert.equal($image.prop('src'), nowSrc);
+				assert.equal($image.prop('src'), '');
 			};
 			var viewportTests = [
 				['300', initialTest],
@@ -266,14 +259,14 @@ $.extend(window.lazyTests, {
 				var nowSrc = window.HTMLPictureElement ?
 					'' : 'data:,lazysource150';
 				assert.equal($source.attr('srcset'), 'data:,lazysource100 100w, data:,lazysource150 150w');
-				assert.equal($image.attr('srcset') || $image.attr('data-risrcset') || $image.attr('data-pfsrcset') || 'data:,lazyimg100 100w, data:,lazyimg150 150w', 'data:,lazyimg100 100w, data:,lazyimg150 150w');
+				assert.equal($image.attr('srcset') || $image.attr('data-pfsrcset') || 'data:,lazyimg100 100w, data:,lazyimg150 150w', 'data:,lazyimg100 100w, data:,lazyimg150 150w');
 				assert.equal($image.prop('src'), nowSrc);
 			};
 			var endTest = function(){
 				var nowSrc = window.HTMLPictureElement ?
 					'' : 'data:,lazysource280';
 				assert.equal($source.attr('srcset'), 'data:,lazysource100 100w, data:,lazysource150 150w, data:,lazysource280 280w');
-				assert.equal($image.attr('srcset') || $image.attr('data-risrcset') || $image.attr('data-pfsrcset') || 'data:,lazyimg100 100w, data:,lazyimg150 150w, data:,lazyimg280 280w', 'data:,lazyimg100 100w, data:,lazyimg150 150w, data:,lazyimg280 280w');
+				assert.equal($image.attr('srcset') || $image.attr('data-pfsrcset') || 'data:,lazyimg100 100w, data:,lazyimg150 150w, data:,lazyimg280 280w', 'data:,lazyimg100 100w, data:,lazyimg150 150w, data:,lazyimg280 280w');
 				assert.equal($image.prop('src'), nowSrc);
 			};
 			var viewportTests = [
@@ -578,6 +571,7 @@ QUnit.module( "optimumx", {
 	)
 });
 QUnit.test.apply(QUnit, lazyTests.simplePicture);
+QUnit.test.apply(QUnit, lazyTests.optimumxPictureResize);
 QUnit.test.apply(QUnit, lazyTests.optimumxReinit);
 
 QUnit.module( "optimumx + mini respimg polyfill", {
@@ -590,16 +584,6 @@ QUnit.module( "optimumx + mini respimg polyfill", {
 QUnit.test.apply(QUnit, lazyTests.optimumxPictureResize);
 
 
-QUnit.module( "optimumx + respimage + respmutation", {
-	beforeEach: createBeforeEach(
-		{
-			plugins: ['optimumx'],
-			libs: ['respimage', 'respmutation']
-		}
-	)
-});
-QUnit.test.apply(QUnit, lazyTests.optimumxPictureResize);
-
 QUnit.module( "optimumx + rias", {
 	beforeEach: createBeforeEach(
 		{
@@ -607,24 +591,11 @@ QUnit.module( "optimumx + rias", {
 		}
 	)
 });
+QUnit.test.apply(QUnit, lazyTests.optimumxPictureResize);
 QUnit.test.apply(QUnit, lazyTests.optimumxRiasPictureResize);
 QUnit.test.apply(QUnit, lazyTests.riasResize);
 QUnit.test.apply(QUnit, lazyTests.riasPictureResize);
 QUnit.test.apply(QUnit, lazyTests.simplePicture);
-QUnit.test.apply(QUnit, lazyTests.riasReinit);
-QUnit.test.apply(QUnit, lazyTests.riasAutoSizes);
-
-QUnit.module( "optimumx + rias + respimage", {
-	beforeEach: createBeforeEach(
-		{
-			plugins: ['optimumx', 'rias'],
-			libs: ['respimage']
-		}
-	)
-});
-QUnit.test.apply(QUnit, lazyTests.optimumxPictureResize);
-QUnit.test.apply(QUnit, lazyTests.riasResize);
-QUnit.test.apply(QUnit, lazyTests.riasPictureResize);
 QUnit.test.apply(QUnit, lazyTests.simpleAutoSizesPicture);
 QUnit.test.apply(QUnit, lazyTests.riasReinit);
 QUnit.test.apply(QUnit, lazyTests.riasAutoSizes);
@@ -639,19 +610,6 @@ QUnit.module( "rias", {
 QUnit.test.apply(QUnit, lazyTests.riasResize);
 QUnit.test.apply(QUnit, lazyTests.riasPictureResize);
 QUnit.test.apply(QUnit, lazyTests.simplePicture);
-QUnit.test.apply(QUnit, lazyTests.riasReinit);
-QUnit.test.apply(QUnit, lazyTests.riasAutoSizes);
-
-QUnit.module( "rias + respimage", {
-	beforeEach: createBeforeEach(
-		{
-			plugins: ['optimumx', 'rias'],
-			libs: ['respimage']
-		}
-	)
-});
-QUnit.test.apply(QUnit, lazyTests.riasResize);
-QUnit.test.apply(QUnit, lazyTests.riasPictureResize);
 QUnit.test.apply(QUnit, lazyTests.riasReinit);
 QUnit.test.apply(QUnit, lazyTests.riasAutoSizes);
 
@@ -701,8 +659,7 @@ QUnit.test.apply(QUnit, lazyTests.optimumxAttrchangeReinit);
 QUnit.module( "parentFit + bgset + optimumx", {
 	beforeEach: createBeforeEach(
 		{
-			plugins: ['optimumx', 'parentFit', 'bgset'],
-			libs: ['respimage']
+			plugins: ['optimumx', 'parentFit', 'bgset']
 		}
 	)
 });

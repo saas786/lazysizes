@@ -23,14 +23,7 @@
 
     </script>
     <script src="../../node_modules/jquery/dist/jquery.js"></script>
-    <script src="../../node_modules/jquery-deparam/jquery-deparam.js"></script>
     <script>
-        var liblist = {
-            respimage: '../../node_modules/respimage/respimage.js',
-            picturefill: '../../node_modules/picturefill/dist/picturefill.js',
-            respmutation: '../../node_modules/respimage/plugins/mutation/ri.mutation.js',
-            respintrinsic: '../../node_modules/respimage/plugins/intrinsic-dimension/ri.intrinsic.js',
-        };
         var pluginlist = {
             optimumx: '../../plugins/optimumx/ls.optimumx.js',
             rias: '../../plugins/rias/ls.rias.js',
@@ -40,16 +33,12 @@
             bgset: '../../plugins/bgset/ls.bgset.js',
             parentFit: '../../plugins/parent-fit/ls.parent-fit.js',
         };
-        var params = deparam(location.search.replace(/^\?/, ''));
+        var params = JSON.parse(decodeURIComponent(location.search.slice(1)) || '{}');
         window.lazySizesConfig = params.cfg || {};
 
         if(params.libs){
             params.libs.forEach(function(lib){
-                //for real tests, test once with respimage and once with picturefill
-                if(lib == 'respimage' && Math.random() > 0.4 && params.libs.indexOf('respmutation') == -1 && params.libs.indexOf('respintrinsic') == -1){
-                    lib = 'picturefill';
-                }
-                document.write('<script src="' + (liblist[lib] || lib) + '"><\/script>');
+                document.write('<script src="' + lib + '"><\/script>');
             });
         }
 

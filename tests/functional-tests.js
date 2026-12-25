@@ -237,11 +237,9 @@ window.lazyTests = {
 
 			$image.on('lazybeforeunveil', function(){
 				afterUnveil(function(){
-					var hasPolyfill = frameWindow.respimage || frameWindow.picturefill || frameWindow.lazySizes.cfg.pf;
-
 					assert.equal($source.attr('srcset'), 'data:,lazysource 200w');
-					assert.equal($image.attr('srcset') || $image.attr('data-risrcset') || $image.attr('data-pfsrcset'), 'data:,lazyimg 200w');
-					assert.equal($image.prop('src'), window.HTMLPictureElement || !hasPolyfill ?  '' : 'data:,lazysource');
+					assert.equal($image.attr('srcset') || $image.attr('data-pfsrcset'), 'data:,lazyimg 200w');
+					assert.equal($image.prop('src'), '');
 					done();
 				});
 			});
@@ -272,12 +270,10 @@ window.lazyTests = {
 
 			$image.on('lazybeforeunveil', function(){
 				afterUnveil(function(){
-					var haspolyfill = frameWindow.respimage || frameWindow.picturefill || (frameWindow.lazySizes.cfg.rias && frameWindow.lazySizes.pWS) || frameWindow.lazySizes.cfg.pf;
-
 					assert.equal($source.attr('srcset'), 'data:,lazysource 200w');
 					assert.equal($source.attr('sizes'), $image.attr('sizes'));
-					assert.equal($image.attr('srcset') || $image.attr('data-risrcset') || $image.attr('data-pfsrcset'), 'data:,lazyimg 200w');
-					assert.equal($image.prop('src'), window.HTMLPictureElement || !haspolyfill ?  '' : 'data:,lazysource');
+					assert.equal($image.attr('srcset') || $image.attr('data-pfsrcset'), 'data:,lazyimg 200w');
+					assert.equal($image.prop('src'), '');
 					assert.equal($image.attr('sizes'), '300px');
 					done();
 				});
@@ -304,13 +300,8 @@ window.lazyTests = {
 
 			$topImage.on('lazybeforeunveil', function(){
 				afterUnveil(function(){
-					var haspolyfill = frameWindow.respimage || frameWindow.picturefill || (frameWindow.lazySizes.cfg.rias && frameWindow.lazySizes.pWS) || frameWindow.lazySizes.cfg.pf;
-					var nowSrc =  window.HTMLPictureElement || !haspolyfill ?
-						initialSrc :
-						'data:,lazysrcset';
-
-					assert.equal($topImage.attr('srcset') || $topImage.attr('data-risrcset') || $topImage.attr('data-pfsrcset'), lazySrcset);
-					assert.equal($topImage.prop('src'), nowSrc);
+					assert.equal($topImage.attr('srcset') || $topImage.attr('data-pfsrcset'), lazySrcset);
+					assert.equal($topImage.prop('src'), initialSrc);
 					done();
 				});
 			});
@@ -338,17 +329,8 @@ window.lazyTests = {
 
 			$topImage.on('lazybeforeunveil', function(){
 				afterUnveil(function(){
-					var nowSrc;
-					var haspolyfill = frameWindow.respimage || frameWindow.picturefill || (frameWindow.lazySizes.cfg.rias && frameWindow.lazySizes.pWS) || frameWindow.lazySizes.cfg.pf;
-
-					if(window.supportsPicture){
-						nowSrc = lazySrc;
-					} else {
-						nowSrc = haspolyfill ? 'data:,lazysrcset' : lazySrc;
-					}
-
-					assert.equal($topImage.attr('srcset') || $topImage.attr('data-risrcset') || $topImage.attr('data-pfsrcset'), lazySrcset);
-					assert.equal($topImage.prop('src'), nowSrc);
+					assert.equal($topImage.attr('srcset') || $topImage.attr('data-pfsrcset'), lazySrcset);
+					assert.equal($topImage.prop('src'), lazySrc);
 					done();
 				});
 			});
@@ -387,7 +369,7 @@ window.lazyTests = {
 						nowSrc = initialSrc;
 					}
 
-					assert.equal($topImage.attr('srcset') || $topImage.attr('data-risrcset') || $topImage.attr('data-pfsrcset'), lazySrcset);
+					assert.equal($topImage.attr('srcset') || $topImage.attr('data-pfsrcset'), lazySrcset);
 					assert.equal($topImage.prop('src'), nowSrc);
 					done();
 				});
@@ -430,7 +412,7 @@ window.lazyTests = {
 						nowSrc = initialSrc;
 					}
 
-					assert.equal($topImage.attr('srcset') || $topImage.attr('data-risrcset') || $topImage.attr('data-pfsrcset'), lazySrcset);
+					assert.equal($topImage.attr('srcset') || $topImage.attr('data-pfsrcset'), lazySrcset);
 					assert.equal($topImage.prop('src'), nowSrc);
 					done();
 				});
@@ -535,28 +517,3 @@ QUnit.test.apply(QUnit, lazyTests.autoSizesEvent);
 QUnit.test.apply(QUnit, lazyTests.autoSizesResize);
 QUnit.test.apply(QUnit, lazyTests.simplePicture);
 QUnit.test.apply(QUnit, lazyTests.simpleAutoSizesPicture);
-
-
-QUnit.module( "lazySizes with respimage", {
-	beforeEach: createBeforeEach({libs: ['respimage']})
-});
-QUnit.test.apply(QUnit, lazyTests.simpleView);
-QUnit.test.apply(QUnit, lazyTests.simpleScrollView);
-QUnit.test.apply(QUnit, lazyTests.simpleSrcset);
-QUnit.test.apply(QUnit, lazyTests.simpleSrcsetSrc);
-QUnit.test.apply(QUnit, lazyTests.autoSizesResize);
-QUnit.test.apply(QUnit, lazyTests.simpleAutoSizesPicture);
-
-
-QUnit.module( "lazySizes + options + respimage + respmutation", {
-	beforeEach: createBeforeEach({libs: ['respimage', 'respmutation']})
-});
-QUnit.test.apply(QUnit, lazyTests.simpleView);
-QUnit.test.apply(QUnit, lazyTests.simpleScrollView);
-QUnit.test.apply(QUnit, lazyTests.simpleSrcset);
-QUnit.test.apply(QUnit, lazyTests.simpleSrcsetSrc);
-QUnit.test.apply(QUnit, lazyTests.autoSizesEvent);
-QUnit.test.apply(QUnit, lazyTests.autoSizesResize);
-QUnit.test.apply(QUnit, lazyTests.simplePicture);
-QUnit.test.apply(QUnit, lazyTests.simpleAutoSizesPicture);
-

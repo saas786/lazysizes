@@ -7,8 +7,7 @@
 	'use strict';
 	var gif = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
-	// Runs js in the iframe before the core. The cfg parameter of
-	// createBeforeEach turns every value into a string, so it cannot pass false.
+	// Runs js in the iframe before the core.
 	function setup(js){
 		return createBeforeEach({libs: ['data:text/javascript,' + encodeURIComponent(js)]});
 	}

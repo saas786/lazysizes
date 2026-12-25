@@ -23,11 +23,8 @@
     "eslint": "^10.11.0",
     "globals": "^17.13.0",
     "jquery": "^3.5.1",
-    "jquery-deparam": "^0.5.3",
-    "picturefill": "^3.0.3",
     "puppeteer-core": "^25.12.0",
     "qunit": "^2.26.0",
-    "respimage": "^1.4.2",
     "terser": "^5.51.2",
     "typescript": "^4.1.5"
   },
