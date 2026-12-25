@@ -1,5 +1,7 @@
 (function(){
 	'use strict';
+	// QUnit 3 stops a test after 3 seconds; some of these wait longer on purpose.
+	QUnit.config.testTimeout = 20000;
 	var source = document.createElement('source');
 	var requestAnimationFrame = window.requestAnimationFrame || setTimeout;
 	window.createBeforeEach = function(params){
