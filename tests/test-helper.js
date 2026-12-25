@@ -64,4 +64,58 @@
 			}, delay || 9);
 		};
 	})();
+
+	// Tools for tests that add elements to the page in the test iframe.
+	var gif = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+
+	// Runs js in the iframe before the core, then loads the plugins.
+	function setup(js, plugins){
+		return createBeforeEach({libs: ['data:text/javascript,' + encodeURIComponent(js)], plugins: plugins});
+	}
+
+	function sleep(ms){
+		return new Promise(function(resolve){ setTimeout(resolve, ms); });
+	}
+
+	// Polls fn until it is true or ms have passed. Asks the core to check
+	// again each time, unless the test is about the core noticing by itself.
+	// Give ms only for things that should not happen: a busy computer can need seconds.
+	async function becomes(win, fn, ms = 10000, alone){
+		var end = Date.now() + ms;
+		while(Date.now() < end){
+			if(fn()){ return true; }
+			if(!alone){ win.lazySizes.loader.checkElems(); }
+			await sleep(50);
+		}
+		return !!fn();
+	}
+
+	function add(win, attrs, css, parent){
+		var elem = win.document.createElement(attrs.tag || 'img');
+		attrs = Object.assign({'class': 'lazyload', 'data-src': gif}, attrs);
+		delete attrs.tag;
+		Object.keys(attrs).forEach(function(name){ elem.setAttribute(name, attrs[name]); });
+		elem.style.cssText = css || '';
+		(parent || win.document.body).appendChild(elem);
+		return elem;
+	}
+
+	function at(win, top, attrs){
+		return add(win, attrs || {}, 'position:absolute;top:' + top + 'px');
+	}
+
+	function isLoaded(elem){
+		return function(){ return elem.classList.contains('lazyloaded'); };
+	}
+
+	function test(name, fn){
+		QUnit.test(name, function(assert){
+			var that = this;
+			return new Promise(function(resolve){
+				that.promise.always(function($, win){ resolve(win); });
+			}).then(function(win){ return fn(assert, win); });
+		});
+	}
+
+	window.frameTools = {gif, setup, sleep, becomes, add, at, isLoaded, test};
 })();

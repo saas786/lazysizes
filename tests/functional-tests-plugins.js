@@ -674,6 +674,294 @@ QUnit.module( "parentFit + bgset + respimg", {
 });
 QUnit.test.apply(QUnit, lazyTests.bgsetParentFit);
 
+// Plugins that the tests above do not use: each does what its README says.
+(function(){
+	'use strict';
+	var {gif, setup, sleep, becomes, add, at, isLoaded, test} = frameTools;
 
+	// Lets the page load only files of this repo and data URLs, so that no test
+	// needs YouTube, Vimeo or Twitter.
+	var offline = 'var meta=document.createElement("meta");meta.httpEquiv="Content-Security-Policy";' +
+		'meta.content="default-src \'self\' \'unsafe-inline\' data:";document.head.appendChild(meta)';
 
+	function plugin(name, js, tests){
+		QUnit.module('plugin: ' + name, {beforeEach: setup(js, ['../../plugins/' + name + '/ls.' + name + '.js'])});
+		tests();
+	}
 
+	function photo(width, height){
+		return Object.assign(document.createElement('canvas'), {width: width, height: height}).toDataURL();
+	}
+
+	// Adds a picture with one source per entry and waits for its image.
+	async function loadPicture(win, sources, attrs, css){
+		var picture = add(win, {tag: 'picture', 'class': ''});
+		sources.forEach(function(source){
+			add(win, Object.assign({tag: 'source', 'class': ''}, source), '', picture);
+		});
+		var img = add(win, attrs, css, picture);
+		await becomes(win, function(){ return isLoaded(img)() && img.naturalWidth > 1; });
+		return img;
+	}
+
+	// Adds an element that is not an image and waits until it is loaded.
+	async function loadBox(win, attrs){
+		var box = add(win, Object.assign({tag: 'div', 'data-src': ''}, attrs), 'height:50px');
+		await becomes(win, isLoaded(box));
+		return box;
+	}
+
+	function background(elem){
+		return elem.ownerDocument.defaultView.getComputedStyle(elem).backgroundImage;
+	}
+
+	plugin('artdirect', '', function(){
+		test('shows the source that fits the shape of the image', async function(assert, win){
+			var img = await loadPicture(win, [
+				{'data-srcset': photo(100, 200), 'data-aspectratio': '0.5'},
+				{'data-srcset': photo(200, 100), 'data-aspectratio': '2'}
+			], {'data-sizes': 'auto'}, 'width:200px;height:100px;font-family:artdirect');
+			assert.equal(img.naturalWidth, 200, 'wide');
+			img.style.height = '400px';
+			win.lazySizes.autoSizer.checkElems();
+			assert.ok(await becomes(win, function(){ return img.naturalWidth === 100; }), 'tall');
+		});
+		test('looks only at sources with the given tag', async function(assert, win){
+			var img = await loadPicture(win, [
+				{'data-srcset': photo(200, 100), 'data-aspectratio': '2', 'data-tag': 'hero'},
+				{'data-srcset': photo(100, 200), 'data-aspectratio': '0.5', 'data-tag': 'thumb'}
+			], {'data-sizes': 'auto'}, 'width:200px;height:100px;font-family:"artdirect: thumb"');
+			assert.equal(img.naturalWidth, 100);
+		});
+	});
+
+	plugin('aspectratio', '', function(){
+		test('keeps the space free until the file arrives', async function(assert, win){
+			var img = add(win, {'data-aspectratio': '2/1', 'data-src': photo(100, 100)}, 'position:absolute;top:9000px;width:200px');
+			win.imageRatio.processImages();
+			assert.equal(img.offsetHeight, 100, 'as the attribute says');
+			img.style.top = '0';
+			await becomes(win, isLoaded(img));
+			img.style.width = '200px'; // The plugin removed it.
+			assert.equal(img.offsetHeight, 200, 'as the file says');
+		});
+	});
+
+	// The small file goes 5 seconds after the large one arrives; 50ms here.
+	plugin('blur-up', 'var timer=window.setTimeout;window.setTimeout=function(fn,ms){return timer(fn,ms==5000?50:ms);}', function(){
+		test('shows the small file until the large one is there', async function(assert, win){
+			var box = add(win, {tag: 'div', 'class': ''});
+			var large = photo(300, 150);
+			var img = add(win, {'data-lowsrc': gif, 'data-src': large}, '', box);
+			var shown = [];
+			img.addEventListener('blurUpLoaded', function(){
+				shown = [img.src, box.querySelector('.ls-blur-up-img').src];
+			});
+			await becomes(win, isLoaded(img));
+			assert.deepEqual(shown, [large, gif], 'both while it loads');
+			assert.ok(await becomes(win, function(){ return box.children.length === 1; }), 'one in the end');
+			assert.equal(box.firstElementChild.src, large);
+		});
+	});
+
+	plugin('custommedia', 'var style=document.createElement("style");style.textContent=' +
+		'\'html:after{display:none;content:"--narrow: (max-width: 1px) | --wide: (min-width: 1px)"}\';' +
+		'document.head.appendChild(style)', function(){
+		test('reads the names of media queries from CSS', async function(assert, win){
+			var img = await loadPicture(win, [
+				{'data-srcset': photo(100, 100), media: '--narrow'},
+				{'data-srcset': photo(200, 100), media: '--wide'}
+			], {});
+			assert.equal(img.naturalWidth, 200);
+		});
+	});
+
+	plugin('include', 'lazySizesConfig.customMedia={"--small":"(max-width: 350px)"}', function(){
+		test('inserts the HTML of a URL', async function(assert, win){
+			var box = await loadBox(win, {'data-include': 'data:text/html,<b>hello</b>'});
+			assert.equal(box.textContent, 'hello');
+		});
+		test('keeps the content when the server reports an error', async function(assert, win){
+			var done;
+			win.addEventListener('lazyincluded', function(){ done = true; });
+			var box = add(win, {tag: 'div', 'data-src': '', 'data-include': 'missing.html'}, 'height:50px');
+			box.textContent = 'before';
+			assert.ok(await becomes(win, function(){ return done; }));
+			assert.equal(box.textContent, 'before');
+		});
+		test('changes the content when another condition matches', async function(assert, win){
+			var box = await loadBox(win, {'data-include': 'data:text/html,small (--small), data:text/html,large'});
+			assert.equal(box.textContent, 'small');
+			win.frameElement.style.width = '400px';
+			assert.ok(await becomes(win, function(){ return box.textContent === 'large'; }), box.textContent);
+		});
+	});
+
+	plugin('native-loading', 'lazySizesConfig.nativeLoading={setLoadingAttribute:true}', function(){
+		test('leaves far images to the browser', async function(assert, win){
+			var img = at(win, 9000);
+			await becomes(win, function(){ return img.src; });
+			assert.equal(img.src, gif);
+			assert.equal(img.loading, 'lazy');
+		});
+	});
+
+	plugin('print', '', function(){
+		test('loads every image before the page prints', async function(assert, win){
+			var imgs = [at(win, 9000), at(win, 9000), at(win, 9000)];
+			await sleep(300);
+			assert.notOk(imgs.some(function(img){ return isLoaded(img)(); }), 'not before');
+			win.dispatchEvent(new win.Event('beforeprint'));
+			assert.ok(await becomes(win, function(){
+				return imgs.every(function(img){ return isLoaded(img)(); });
+			}));
+		});
+	});
+
+	plugin('progressive', '', function(){
+		test('shows the placeholder behind the image while it loads', async function(assert, win){
+			var file = photo(20, 20);
+			var during, front;
+			win.addEventListener('lazybeforeunveil', function(e){
+				during = background(e.target);
+				front = e.target.getAttribute('src');
+			});
+			var img = add(win, {src: gif, 'data-src': file});
+			await becomes(win, isLoaded(img));
+			assert.equal(during, 'url("' + gif + '")');
+			assert.equal(front, null, 'not in front of it');
+			assert.equal(background(img), 'none', 'gone when loaded');
+			assert.equal(img.src, file);
+		});
+	});
+
+	plugin('twitter', offline, function(){
+		test('adds the class and one script for all widgets', async function(assert, win){
+			var tweet = await loadBox(win, {'data-twitter': 'twitter-tweet'});
+			var timeline = await loadBox(win, {'data-twitter': 'twitter-timeline'});
+			assert.ok(tweet.classList.contains('twitter-tweet'));
+			assert.ok(timeline.classList.contains('twitter-timeline'));
+			assert.equal(win.document.querySelectorAll('script[src="//platform.twitter.com/widgets.js"]').length, 1);
+		});
+		test('uses the script when it is already there', async function(assert, win){
+			var calls = 0;
+			win.twttr = {widgets: {load: function(){ calls++; }}};
+			await loadBox(win, {'data-twitter': 'twitter-tweet'});
+			assert.equal(calls, 1);
+			assert.equal(win.document.querySelector('script[src*="platform.twitter.com"]'), null);
+		});
+	});
+
+	plugin('unload', '', function(){
+		test('empties an image far out of view, then loads it again', async function(assert, win){
+			var file = photo(20, 20);
+			var attrs = {'class': 'lazyload lazyunload', 'data-src': file};
+			var img = at(win, 0, attrs);
+			var emptied = [];
+			win.addEventListener('lazyafterunload', function(e){ emptied.push(e.target); });
+			assert.ok(await becomes(win, isLoaded(img)));
+			img.style.top = '9000px';
+			at(win, 50, attrs); // The plugin looks a second after an element loads.
+			assert.ok(await becomes(win, function(){ return img.src !== file; }), 'empty');
+			assert.ok(emptied.length === 1 && emptied[0] === img, 'but not the one in view');
+			img.style.top = '0';
+			assert.ok(await becomes(win, function(){ return isLoaded(img)() && img.src === file; }), 'back');
+		});
+	});
+
+	plugin('unveilhooks', 'lazySizesConfig.requireJs=function(names){window.required=names;}', function(){
+		test('data-bg sets a background image', async function(assert, win){
+			var url = photo(20, 20) + '#(1)'; // CSS needs quotes around brackets.
+			var box = await loadBox(win, {'data-bg': url});
+			assert.ok(isLoaded(box)());
+			assert.equal(background(box), 'url("' + url + '")');
+		});
+		test('data-poster sets the poster', async function(assert, win){
+			var video = await loadBox(win, {tag: 'video', preload: 'none', 'data-poster': gif});
+			assert.ok(isLoaded(video)());
+			assert.equal(video.poster, gif);
+		});
+		test('data-autoplay plays a video once it is in view', async function(assert, win){
+			var plays = 0;
+			var video = at(win, 350, {tag: 'video', 'data-src': '', preload: 'none', 'data-autoplay': ''});
+			video.play = function(){ plays++; };
+			assert.ok(await becomes(win, function(){ return video.preload !== 'none'; }), 'gets ready below the view');
+			await becomes(win, function(){ return plays; }, 1000);
+			assert.equal(plays, 0, 'but does not play there');
+			video.style.top = '0';
+			assert.ok(await becomes(win, function(){ return plays === 1; }));
+		});
+		test('data-script runs a script once, when an element is near', async function(assert, win){
+			// In capitals, because browsers rewrite that, just like the relative URLs in the README.
+			var attrs = {tag: 'div', 'data-src': '', 'data-script': 'DATA:text/javascript,window.ran=(window.ran||0)+1'};
+			var box = at(win, 9000, attrs);
+			await becomes(win, function(){ return win.ran; }, 700);
+			assert.equal(win.ran, undefined);
+			box.style.top = '0';
+			assert.ok(await becomes(win, isLoaded(box)));
+			at(win, 0, attrs);
+			await becomes(win, function(){ return win.ran > 1; }, 500);
+			assert.equal(win.ran, 1);
+		});
+		test('data-link adds a stylesheet', async function(assert, win){
+			var box = await loadBox(win, {'data-link': 'data:text/css,div{width:123px}'});
+			assert.ok(await becomes(win, function(){ return box.offsetWidth === 123; }));
+		});
+		test('data-require goes to the module loader', async function(assert, win){
+			await loadBox(win, {'data-require': 'my/module'});
+			assert.deepEqual(win.required, ['my/module']);
+		});
+	});
+
+	plugin('video-embed', offline, function(){
+		test('shows a YouTube thumbnail, then the player on click', async function(assert, win){
+			var box = await loadBox(win, {'data-youtube': 'abc-123_X', 'data-ytparams': 'start=10&rel=0'});
+			assert.equal(background(box), 'url("http://img.youtube.com/vi/abc-123_X/hqdefault.jpg")');
+			assert.equal(box.children.length, 0);
+			box.click();
+			assert.equal(box.firstElementChild.src, 'http://www.youtube.com/embed/abc-123_X?autoplay=1&start=10&rel=0');
+		});
+		test('shows a Vimeo thumbnail, then the player on click', async function(assert, win){
+			var box = await loadBox(win, {'data-vimeo': '123', 'data-vimeoparams': 'loop=1'});
+			var request = win.document.querySelector('script[src*="vimeo.com/api/oembed.json"]');
+			win[new URL(request.src).searchParams.get('callback')]({thumbnail_url: gif});
+			assert.equal(background(box), 'url("' + gif + '")');
+			box.click();
+			assert.equal(box.firstElementChild.src, 'http://player.vimeo.com/video/123?autoplay=1&loop=1');
+		});
+		[
+			{'data-youtube': '1"><b>'},
+			{'data-youtube': '1', 'data-ytparams': '"><b>'},
+			{'data-vimeo': '1"><b>'},
+			{'data-vimeo': '1', 'data-vimeoparams': '"><b>'}
+		].forEach(function(attrs){
+			test(Object.keys(attrs).pop() + ' cannot add other HTML', async function(assert, win){
+				var box = await loadBox(win, attrs);
+				box.click();
+				assert.equal(box.children.length, 0);
+			});
+		});
+	});
+
+	// These repair browsers that 6.0 no longer supports.
+	QUnit.module('plugin: fixes for old browsers', {beforeEach: setup('', [
+		'../../plugins/fix-ios-sizes/fix-ios-sizes.js',
+		'../../plugins/fix-edge-h-descriptor/ls.fix-edge-h-descriptor.js',
+		'../../plugins/object-fit/ls.object-fit.js',
+		'../../plugins/static-gecko-picture/ls.static-gecko-picture.js'
+	])});
+	test('leave the page alone in current ones', async function(assert, win){
+		var css = 'width:100px;font-family:"object-fit: contain"';
+		var srcset = photo(200, 100) + ' 200w 100h';
+		var changes = 0;
+		var img = add(win, {'data-sizes': 'auto', 'data-srcset': srcset}, css);
+		new win.MutationObserver(function(records){ changes += records.length; }).observe(win.document.body, {childList: true, subtree: true});
+		await becomes(win, isLoaded(img));
+		var inPicture = await loadPicture(win, [{'data-srcset': srcset}], {'data-sizes': 'auto'}, css);
+		win.dispatchEvent(new win.Event('resize'));
+		await sleep(400);
+		assert.ok(isLoaded(img)() && isLoaded(inPicture)(), 'images load');
+		assert.equal(img.getAttribute('data-srcset'), srcset);
+		assert.equal(changes, 3, 'nothing added but the picture, its source and image');
+	});
+})();
