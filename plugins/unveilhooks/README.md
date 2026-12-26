@@ -1,6 +1,6 @@
 # lazysizes unveilhooks extension
 
-The unveilhooks plugin extends lazySizes to also unveil / lazyload scripts/widgets, background images, styles and video/audio elements:
+The unveilhooks plugin extends lazySizes to also unveil / lazyload scripts/widgets, background images, styles and video/audio elements. The script, style and require.js examples need [a setting](#allow-scripts-and-styles).
 
 ```html
 <!-- Background image example: -->
@@ -59,5 +59,27 @@ window.lazySizesConfig.requireJs = function(modules, cb){
 	window.require(modules, cb);
 };
 ```
- 
 
+## Allow scripts and styles
+
+To use ``data-script``, ``data-require`` or ``data-link``, allow them in your own code before lazysizes loads. Since 6.0 they do nothing without this, and the value must be ``true``:
+
+```js
+window.lazySizesConfig = window.lazySizesConfig || {};
+window.lazySizesConfig.allowScripts = true;
+```
+
+Only do this if you trust everyone who can add HTML to your pages, because they can then run scripts on them. That is why it is off by default: WordPress, for example, removes ``<script>`` from the posts of Contributors and Authors, but keeps these attributes.
+
+lazysizes 5.3.2 has no such setting, so the attributes always work there. If you use this plugin with 5.3.2 but not these attributes, switch them off. This code also has to run before lazysizes:
+
+```js
+addEventListener('lazybeforeunveil', function(e){
+	['data-script', 'data-require', 'data-link'].forEach(function(name){
+		// A form field named removeAttribute would replace e.target.removeAttribute.
+		Element.prototype.removeAttribute.call(e.target, name);
+	});
+}, true);
+```
+
+If you use ``import``, put the code in its own file and import that file first. Imports run before the rest of a file.

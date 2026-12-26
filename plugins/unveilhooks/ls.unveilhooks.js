@@ -23,6 +23,9 @@ For background images, use data-bg attribute:
 </video>
 
  Scripts:
+ data-script, data-require and data-link do nothing until the site sets
+ lazySizesConfig.allowScripts = true. README.md says why.
+
  For scripts use data-script:
  <div class="lazyload" data-script="module-name.js"></div>
 
@@ -78,7 +81,7 @@ For background images, use data-bg attribute:
 		addEventListener('lazybeforeunveil', function(e){
 			if(e.detail.instance != lazySizes){return;}
 
-			var tmp, load, bg, poster;
+			var tmp, load, bg, poster, allowed;
 			if(!e.defaultPrevented) {
 
 				var target = e.target;
@@ -100,13 +103,17 @@ For background images, use data-bg attribute:
 					}
 				}
 
-				tmp = target.getAttribute('data-link');
+				// Post authors can add these attributes, so the site has to allow them.
+				// Links in a post can pose as the setting, but never as a real `true`.
+				allowed = lazySizes.cfg.allowScripts === true;
+
+				tmp = allowed && target.getAttribute('data-link');
 				if(tmp){
 					addStyleScript(tmp, true);
 				}
 
 				// handle data-script
-				tmp = target.getAttribute('data-script');
+				tmp = allowed && target.getAttribute('data-script');
 				if(tmp){
 					e.detail.firesLoad = true;
 					load = function(){
@@ -117,7 +124,7 @@ For background images, use data-bg attribute:
 				}
 
 				// handle data-require
-				tmp = target.getAttribute('data-require');
+				tmp = allowed && target.getAttribute('data-require');
 				if(tmp){
 					if(lazySizes.cfg.requireJs){
 						lazySizes.cfg.requireJs([tmp]);

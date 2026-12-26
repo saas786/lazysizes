@@ -11,6 +11,7 @@ Beta: tested in Chrome 158, Firefox 128 and WebKit 18. Not yet tested in Safari 
 - Core: No longer calls picturefill or `lazySizesConfig.pf`, including the hook set by the respimg plugin. The plugin's Edge `h` descriptor fix still runs.
 - Core: Removed the `MutationObserver` and `requestAnimationFrame` fallbacks.
 - Native-loading plugin: `disableListeners` no longer stops core from finding images on scroll.
+- Unveilhooks plugin: To keep using `data-script`, `data-require` or `data-link`, set `lazySizesConfig.allowScripts = true`. Without it they do nothing, because WordPress Contributors and Authors could use them to run scripts on your pages. 5.3.2 has the same problem, but you can [switch the attributes off](plugins/unveilhooks#allow-scripts-and-styles).
 - If you support older browsers or rely on core calling your polyfill, stay on 5.3.2: `npm install lazysizes@5.3.2`
 
 **Other changes**
@@ -22,7 +23,7 @@ Beta: tested in Chrome 158, Firefox 128 and WebKit 18. Not yet tested in Safari 
 - TypeScript: Calls such as `lazySizes.loader.checkElems()` now compile in strict projects. The `lazyloaded` event is now typed, and lazysizes event targets are typed as `HTMLElement`. If your project declares `lazyloaded` itself, remove that declaration.
 - Custommedia plugin: Fixed a crash in `lazySizes.updateCustomMedia()` on pages with no loaded picture that uses `data-media`.
 - Video-embed plugin: Chrome no longer stops the YouTube and Vimeo players from starting after the first click. Their iframes now have `allow="autoplay"`.
-- Unchanged: Loading distance, all options and exported API names, including `uP`. Plugin source also stays the same, except for the two fixes above.
+- Unchanged: Loading distance, all options and exported API names, including `uP`. Plugin source also stays the same, except for unveilhooks and the two fixes above.
 - Package: Removed the outdated `component.json`.
 - Contributors: `npm run build` replaces Grunt, ESLint replaces JSHint, `npm test` runs the QUnit suite.
 
