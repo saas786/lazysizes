@@ -890,29 +890,20 @@ QUnit.test.apply(QUnit, lazyTests.bgsetParentFit);
 		});
 	});
 
-	// WordPress lets every author put these attributes in a post, and also links
-	// like these, which browsers hand to core as its settings.
-	var fakeSettings = 'delete window.lazySizesConfig;["","allowScripts"].forEach(function(name){' +
-		'var link=document.createElement("a");link.id="lazySizesConfig";link.name=name;document.documentElement.appendChild(link);})';
-
-	[['', 'by default'], [fakeSettings, 'if links pose as the setting']].forEach(function([js, when]){
-		plugin('unveilhooks', js, function(){
-			test('loads data-bg but no scripts or styles ' + when, async function(assert, win){
-				var box = await loadBox(win, {
-					'data-script': 'data:text/javascript,window.ran="data-script"',
-					'data-require': 'data:text/javascript,window.ran="data-require"',
-					'data-link': 'data:text/css,div{width:123px}',
-					'data-bg': gif
-				});
-				await becomes(win, function(){ return win.ran && box.offsetWidth === 123; }, 700);
-				assert.equal(win.ran, undefined);
-				assert.notEqual(box.offsetWidth, 123);
-				assert.equal(background(box), 'url("' + gif + '")');
+	plugin('unveilhooks', 'lazySizesConfig.allowScripts=true;lazySizesConfig.requireJs=function(names){window.ran=names;}', function(){
+		// WordPress lets every author put these attributes in a post, so no setting may switch them on.
+		test('loads data-bg but no scripts or styles', async function(assert, win){
+			var box = await loadBox(win, {
+				'data-script': 'data:text/javascript,window.ran="data-script"',
+				'data-require': 'data:text/javascript,window.ran="data-require"',
+				'data-link': 'data:text/css,div{width:123px}',
+				'data-bg': gif
 			});
+			await becomes(win, function(){ return win.ran && box.offsetWidth === 123; }, 700);
+			assert.equal(win.ran, undefined);
+			assert.notEqual(box.offsetWidth, 123);
+			assert.equal(background(box), 'url("' + gif + '")');
 		});
-	});
-
-	plugin('unveilhooks', 'lazySizesConfig.allowScripts=true;lazySizesConfig.requireJs=function(names){window.required=names;}', function(){
 		test('data-bg sets a background image', async function(assert, win){
 			var url = photo(20, 20) + '#(1)'; // CSS needs quotes around brackets.
 			var box = await loadBox(win, {'data-bg': url});
@@ -933,26 +924,6 @@ QUnit.test.apply(QUnit, lazyTests.bgsetParentFit);
 			assert.equal(plays, 0, 'but does not play there');
 			video.style.top = '0';
 			assert.ok(await becomes(win, function(){ return plays === 1; }));
-		});
-		test('data-script runs a script once, when an element is near', async function(assert, win){
-			// In capitals, because browsers rewrite that, just like the relative URLs in the README.
-			var attrs = {tag: 'div', 'data-src': '', 'data-script': 'DATA:text/javascript,window.ran=(window.ran||0)+1'};
-			var box = at(win, 9000, attrs);
-			await becomes(win, function(){ return win.ran; }, 700);
-			assert.equal(win.ran, undefined);
-			box.style.top = '0';
-			assert.ok(await becomes(win, isLoaded(box)));
-			at(win, 0, attrs);
-			await becomes(win, function(){ return win.ran > 1; }, 500);
-			assert.equal(win.ran, 1);
-		});
-		test('data-link adds a stylesheet', async function(assert, win){
-			var box = await loadBox(win, {'data-link': 'data:text/css,div{width:123px}'});
-			assert.ok(await becomes(win, function(){ return box.offsetWidth === 123; }));
-		});
-		test('data-require goes to the module loader', async function(assert, win){
-			await loadBox(win, {'data-require': 'my/module'});
-			assert.deepEqual(win.required, ['my/module']);
 		});
 	});
 

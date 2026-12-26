@@ -20,6 +20,7 @@
 		}
 	</script>
 
+	<link href="assets/css/carousel.css" rel="stylesheet" />
 	<link href="assets/css/tidy.css" rel="stylesheet" />
 	<style>
 		.nav {
@@ -128,8 +129,14 @@
         //window.lazySizesConfig.preloadAfterLoad = true;
         window.lazySizesConfig.expand = 10;
 
-        //the carousel uses data-script and data-link
-        window.lazySizesConfig.allowScripts = true;
+        //loads the script of the carousel when lazysizes loads the carousel
+        addEventListener('lazybeforeunveil', function(e){
+            if(e.target.classList.contains('carousel')){
+                var script = document.createElement('script');
+                script.src = 'assets/js/bootstrap.min.js';
+                document.head.appendChild(script);
+            }
+        });
 	</script>
 
 	<script src="plugins/unveilhooks/ls.unveilhooks.min.js" async=""></script>
@@ -333,7 +340,7 @@ https://farm9.staticflickr.com/8200/8248153196_7a7664e147_b.jpg 1024w"
 			<div class="col-sm-12">
 				<div class="thumbnail">
 					<script src="//code.jquery.com/jquery-2.1.1.min.js"></script>
-					<div data-ride="carousel" data-script="assets/js/bootstrap.min.js" data-link="assets/css/carousel.css" class="carousel lazyload lazypreload slide" data-interval="false" id="carousel-example-captions">
+					<div data-ride="carousel" class="carousel lazyload lazypreload slide" data-interval="false" id="carousel-example-captions">
 						<ol class="carousel-indicators">
 							<li data-slide-to="0" data-target="#carousel-example-captions"></li>
 							<li data-slide-to="1" data-target="#carousel-example-captions"></li>
@@ -381,10 +388,20 @@ https://farm4.staticflickr.com/3059/2835191823_e3636abb34_b.jpg 1024w"
 					</div>
 					<div class="caption">
 						<h3>Widgets/Javascript/Script</h3>
-						<p>LazySizes can be extended to load nearly everything lazily. The <a href="https://github.com/aFarkas/lazysizes/tree/gh-pages/plugins">ls.unveilhooks.js</a> plugin can be used to lazy load scripts, background images, and videos. Set <code>lazySizesConfig.allowScripts = true</code> and add a <code>data-script</code> to your widget:</p>
-<pre>&lt;div data-ride="carousel" data-script="assets/js/bootstrap.min.js" class="carousel lazyload"&gt;
+						<p>The <a href="https://github.com/aFarkas/lazysizes/tree/gh-pages/plugins">ls.unveilhooks.js</a> plugin can lazy load background images and videos. Load a script from your own code with the <code>lazybeforeunveil</code> event, added before lazysizes loads:</p>
+<pre>&lt;script&gt;
+addEventListener('lazybeforeunveil', function(e){
+	if(e.target.classList.contains('carousel')){
+		var script = document.createElement('script');
+		script.src = 'assets/js/bootstrap.min.js';
+		document.head.appendChild(script);
+	}
+});
+&lt;/script&gt;
+
+&lt;div data-ride="carousel" class="carousel lazyload"&gt;
 	&lt;!-- widget content --&gt;
-&lt;div&gt;
+&lt;/div&gt;
 </pre>
 					</div>
 				</div>

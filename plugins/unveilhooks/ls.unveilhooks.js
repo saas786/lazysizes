@@ -1,6 +1,6 @@
 /*
 This plugin extends lazySizes to lazyLoad:
-background images, videos/posters and scripts
+background images, videos/posters
 
 Background-Image:
 For background images, use data-bg attribute:
@@ -22,17 +22,9 @@ For background images, use data-bg attribute:
 	src="src.mp4">
 </video>
 
- Scripts:
- data-script, data-require and data-link do nothing until the site sets
- lazySizesConfig.allowScripts = true. README.md says why.
-
- For scripts use data-script:
- <div class="lazyload" data-script="module-name.js"></div>
-
-
- Script modules using require:
- For modules using require use data-require:
- <div class="lazyload" data-require="module-name"></div>
+ Scripts and styles:
+ Never load a file that an attribute names: post authors can add attributes.
+ README.md shows what to use instead.
 */
 
 (function(window, factory) {
@@ -56,7 +48,6 @@ For background images, use data-bg attribute:
 	/*jshint eqnull:true */
 	'use strict';
 	var bgLoad, regBgUrlEscape;
-	var uniqueUrls = {};
 
 	if(document.addEventListener){
 		regBgUrlEscape = /\(|\)|\s|'/;
@@ -81,7 +72,7 @@ For background images, use data-bg attribute:
 		addEventListener('lazybeforeunveil', function(e){
 			if(e.detail.instance != lazySizes){return;}
 
-			var tmp, load, bg, poster, allowed;
+			var load, bg, poster;
 			if(!e.defaultPrevented) {
 
 				var target = e.target;
@@ -100,36 +91,6 @@ For background images, use data-bg attribute:
 							target.setAttribute('data-expand', '-10');
 							lazySizes.aC(target, lazySizes.cfg.lazyClass);
 						});
-					}
-				}
-
-				// Post authors can add these attributes, so the site has to allow them.
-				// Links in a post can pose as the setting, but never as a real `true`.
-				allowed = lazySizes.cfg.allowScripts === true;
-
-				tmp = allowed && target.getAttribute('data-link');
-				if(tmp){
-					addStyleScript(tmp, true);
-				}
-
-				// handle data-script
-				tmp = allowed && target.getAttribute('data-script');
-				if(tmp){
-					e.detail.firesLoad = true;
-					load = function(){
-						e.detail.firesLoad = false;
-						lazySizes.fire(target, '_lazyloaded', {}, true, true);
-					};
-					addStyleScript(tmp, null, load);
-				}
-
-				// handle data-require
-				tmp = allowed && target.getAttribute('data-require');
-				if(tmp){
-					if(lazySizes.cfg.requireJs){
-						lazySizes.cfg.requireJs([tmp]);
-					} else {
-						addStyleScript(tmp);
 					}
 				}
 
@@ -162,30 +123,5 @@ For background images, use data-bg attribute:
 			}
 		}, false);
 
-	}
-
-	function addStyleScript(src, style, cb){
-		if(uniqueUrls[src]){
-			return;
-		}
-		var elem = document.createElement(style ? 'link' : 'script');
-		var insertElem = document.getElementsByTagName('script')[0];
-
-		if(style){
-			elem.rel = 'stylesheet';
-			elem.href = src;
-		} else {
-			elem.onload = function(){
-				elem.onerror = null;
-				elem.onload = null;
-				cb();
-			};
-			elem.onerror = elem.onload;
-
-			elem.src = src;
-		}
-		uniqueUrls[src] = true;
-		uniqueUrls[elem.src || elem.href] = true;
-		insertElem.parentNode.insertBefore(elem, insertElem);
 	}
 }));

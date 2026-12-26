@@ -11,7 +11,7 @@ Beta: tested in Chrome 158, Firefox 128 and WebKit 18. Not yet tested in Safari 
 - Core: No longer calls picturefill or `lazySizesConfig.pf`, including the hook set by the respimg plugin. The plugin's Edge `h` descriptor fix still runs.
 - Core: Removed the `MutationObserver` and `requestAnimationFrame` fallbacks.
 - Native-loading plugin: `disableListeners` no longer stops core from finding images on scroll.
-- Unveilhooks plugin: To keep using `data-script`, `data-require` or `data-link`, set `lazySizesConfig.allowScripts = true`. Without it they do nothing, because WordPress Contributors and Authors could use them to run scripts on your pages. 5.3.2 has the same problem, but you can [switch the attributes off](plugins/unveilhooks#allow-scripts-and-styles).
+- Unveilhooks plugin: Removed `data-script`, `data-require` and `data-link`, because WordPress Contributors and Authors could use them to run scripts on your pages. [Load the files from your own script](plugins/unveilhooks#scripts-and-styles) instead. 5.3.2 has the same problem, but you can [switch the attributes off](plugins/unveilhooks#if-you-stay-on-532).
 - If you support older browsers or rely on core calling your polyfill, stay on 5.3.2: `npm install lazysizes@5.3.2`
 
 **Other changes**
