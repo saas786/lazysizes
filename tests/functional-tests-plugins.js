@@ -741,9 +741,8 @@ QUnit.test.apply(QUnit, lazyTests.bgsetParentFit);
 			win.imageRatio.processImages();
 			assert.equal(img.offsetHeight, 100, 'as the attribute says');
 			img.style.top = '0';
-			await becomes(win, isLoaded(img));
-			img.style.width = '200px'; // The plugin removed it.
-			assert.equal(img.offsetHeight, 200, 'as the file says');
+			// 200px is what the stylesheet says. In WebKit that can take a moment longer than the class.
+			assert.ok(await becomes(win, function(){ return isLoaded(img)() && img.offsetHeight === 200; }), 'then as the page says');
 		});
 	});
 
